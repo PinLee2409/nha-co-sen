@@ -1,7 +1,7 @@
 package com.example.identitypetservice.security;
 
 import com.example.identitypetservice.config.JwtConfig;
-import com.example.identitypetservice.model.user_and_pet.User;
+import com.example.identitypetservice.model.user_and_pet.enums.UserRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -22,14 +23,14 @@ public class TokenService {
     private final JwtEncoder jwtEncoder;
 
     // subject = userId; claim "role" dùng để phân quyền
-    public String issue(User user) {
+    public String issue(UUID userId, UserRole role) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(JwtConfig.ISSUER)
-                .subject(user.getId().toString())
+                .subject(userId.toString())
                 .issuedAt(now)
                 .expiresAt(now.plus(EXPIRES_IN))
-                .claim("role", user.getRole().name())
+                .claim("role", role.name())
                 .build();
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

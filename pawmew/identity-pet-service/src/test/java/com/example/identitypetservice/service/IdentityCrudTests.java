@@ -1,5 +1,6 @@
 package com.example.identitypetservice.service;
 
+import com.example.identitypetservice.config.PasswordConfig;
 import com.example.identitypetservice.dto.request.*;
 import com.example.identitypetservice.enums.KycStatus;
 import com.example.identitypetservice.enums.ServiceType;
@@ -227,7 +228,7 @@ class IdentityCrudTests {
     @Import({UserService.class, AnimalCategoryService.class, PetService.class,
             SitterProfileService.class, SitterServiceService.class,
             UserMapper.class, AnimalCategoryMapper.class, PetMapper.class,
-            SitterProfileMapper.class, SitterServiceMapper.class})
+            SitterProfileMapper.class, SitterServiceMapper.class, PasswordConfig.class})
     static class TestConfig {
 
         @Bean

@@ -1,0 +1,63 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import Icon from "@/components/ui/Icon";
+import { button } from "@/components/ui/button";
+import { NAV } from "@/lib/mock/home";
+import { useToken } from "@/lib/session";
+import Logo from "./Logo";
+
+export default function SiteHeader() {
+  const [open, setOpen] = useState(false);
+  const token = useToken();
+  const account = token ? { href: "/me", label: "Hồ sơ của tôi" } : { href: "/login", label: "Đăng nhập" };
+  const close = () => setOpen(false);
+
+  return (
+    <header className="sticky top-0 z-30 border-b-2 border-cocoa/10 bg-cream">
+      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-5">
+        <Logo />
+        <nav aria-label="Chính" className="hidden gap-1 lg:flex">
+          {NAV.map((item) => (
+            <Link key={item.href} href={item.href} className="rounded-full px-3 py-2 font-bold hover:bg-peach">
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <Link href={account.href} className="hidden items-center gap-1.5 rounded-full px-3 py-2 font-extrabold hover:bg-lilac sm:flex">
+            <Icon name="user" />
+            {account.label}
+          </Link>
+          <div className="hidden sm:block">
+            <Link href="/#dat-lich" className={button("pink", "sm")}>
+              Đặt lịch gửi bé
+            </Link>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-label="Menu"
+            className="grid size-11 cursor-pointer place-items-center rounded-full border-2 border-cocoa bg-white lg:hidden"
+          >
+            <Icon name={open ? "close" : "menu"} />
+          </button>
+        </div>
+      </div>
+      {open && (
+        <nav aria-label="Trên điện thoại" className="flex flex-col gap-1 border-t-2 border-cocoa/10 px-5 py-4 lg:hidden">
+          {[...NAV, account].map((item) => (
+            <Link key={item.href} href={item.href} onClick={close} className="rounded-2xl px-4 py-3 font-bold hover:bg-peach">
+              {item.label}
+            </Link>
+          ))}
+          <Link href="/#dat-lich" onClick={close} className={`${button("pink")} mt-2`}>
+            Đặt lịch gửi bé
+          </Link>
+        </nav>
+      )}
+    </header>
+  );
+}

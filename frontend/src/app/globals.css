@@ -1,26 +1,57 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-cream: #fff8ee;
+  --color-peach: #ffd3b6;
+  --color-pink: #ffb7c5;
+  --color-mint: #cde8c5;
+  --color-lilac: #dcd0ff;
+  --color-cocoa: #49362f;
+  --color-alert: #b4372f;
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --shadow-soft: 0 10px 30px -12px rgb(73 54 47 / 0.25);
+  --shadow-pop: 0 4px 0 rgb(73 54 47 / 0.18);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+
+body {
+  background: var(--color-cream);
+  color: var(--color-cocoa);
+  font-family: var(--font-body), sans-serif;
+  color-scheme: light;
+}
+
+h1, h2, h3 { font-family: var(--font-heading), sans-serif; }
+
+:focus-visible { outline: 3px solid var(--color-cocoa); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter { animation: fade-in 0.45s ease both; }
+  .bob { animation: bob 4.5s ease-in-out infinite; }
+  .bob-slow { animation: bob 6.5s ease-in-out -2s infinite; }
+  .blink { animation: blink 5s infinite; transform-box: fill-box; transform-origin: center; }
+  .wag { animation: wag 1.8s ease-in-out infinite; transform-box: view-box; transform-origin: 142px 215px; }
+  .boing:hover { animation: boing 0.45s ease; }
+  .paw-load { animation: paw-load 1.2s ease-in-out infinite; }
+  .swing { animation: swing 1.8s ease-in-out; transform-origin: top center; }
+
+  /* Hiện mềm mại khi cuộn tới; trình duyệt không hỗ trợ thì hiện luôn */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes reveal { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes wag { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(9deg); } }
+@keyframes boing { 0%, 100% { scale: 1; } 40% { scale: 1.06 0.94; } 70% { scale: 0.97 1.03; } }
+@keyframes paw-load { 0%, 100% { opacity: 0.2; scale: 0.85; } 40% { opacity: 1; scale: 1; } }
+@keyframes swing { 0% { rotate: 14deg; } 25% { rotate: -9deg; } 50% { rotate: 5deg; } 75% { rotate: -2deg; } 100% { rotate: 0deg; } }
