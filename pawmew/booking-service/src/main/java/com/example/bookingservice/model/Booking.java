@@ -86,7 +86,7 @@ public class Booking {
     @Column(columnDefinition = "TEXT")
     private String cancelReason;
 
-    @Builder.Default    
+    @Builder.Default
     @Column(nullable = false)
     private Boolean isLateCancellation = false;
 

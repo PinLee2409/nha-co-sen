@@ -79,6 +79,7 @@ public class SitterProfileMapper {
         response.setBankName(entity.getBankName());
         response.setBankNo(entity.getBankNo());
         response.setBankHolder(entity.getBankHolder());
+        response.setKycRejectionReason(entity.getKycRejectionReason());
         if (entity.getKycReviewedBy() != null) {
             response.setKycReviewedById(entity.getKycReviewedBy().getId());
         }

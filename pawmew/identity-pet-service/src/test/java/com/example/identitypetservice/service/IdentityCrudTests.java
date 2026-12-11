@@ -1,7 +1,9 @@
 package com.example.identitypetservice.service;
 
+import com.example.identitypetservice.config.JwtConfig;
 import com.example.identitypetservice.config.PasswordConfig;
 import com.example.identitypetservice.dto.request.*;
+import com.example.identitypetservice.dto.request.auth.LoginRequest;
 import com.example.identitypetservice.enums.KycStatus;
 import com.example.identitypetservice.enums.ServiceType;
 import com.example.identitypetservice.mapper.*;
@@ -9,6 +11,7 @@ import com.example.identitypetservice.model.user_and_pet.User;
 import com.example.identitypetservice.model.user_and_pet.enums.UserRole;
 import com.example.identitypetservice.model.user_and_pet.enums.VaccinationStatus;
 import com.example.identitypetservice.repository.*;
+import com.example.identitypetservice.security.TokenService;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
@@ -46,6 +49,8 @@ class IdentityCrudTests {
     @Autowired PetService pets;
     @Autowired SitterProfileService profiles;
     @Autowired SitterServiceService services;
+    @Autowired SitterReviewService reviews;
+    @Autowired AuthService auth;
     @Autowired UserRepository userRepository;
     @Autowired SitterProfileRepository profileRepository;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -143,6 +148,7 @@ class IdentityCrudTests {
         assertEquals(userId, profile.getUserId());
         assertEquals(UserRole.PET_SITTER, users.getById(userId).getRole());
         assertStatus(409, () -> profiles.create(userId, request));
+        assertEquals(KycStatus.PENDING, profile.getKycStatus());
 
         var stored = profileRepository.findById(userId).orElseThrow();
         stored.setKycStatus(KycStatus.VERIFIED);
@@ -153,12 +159,52 @@ class IdentityCrudTests {
         update.setIsAcceptingBookings(true);
         update.setKycDocumentUrls(List.of("https://example.com/new-document.jpg"));
         update.setBankNo("test-account");
-        assertEquals(KycStatus.DRAFT, profiles.update(userId, update).getKycStatus());
+        assertEquals(KycStatus.PENDING, profiles.update(userId, update).getKycStatus());
         assertEquals("test-account", profiles.getPrivateByUserId(userId).getBankNo());
         assertEquals("Updated profile", profiles.getById(userId).getBio());
         profiles.delete(userId);
         assertFalse(profiles.getById(userId).getIsAcceptingBookings());
         assertTrue(profileRepository.existsById(userId));
+    }
+
+    @Test
+    void onlyAdminsReviewSittersAndRejectedProfilesCanBeSentAgain() {
+        UUID sitterId = users.create(userRequest()).getId();
+        profiles.create(sitterId, new SitterProfileCreateRequest());
+        UUID adminId = users.create(userRequest()).getId();
+        assertStatus(403, () -> reviews.approve(adminId, sitterId));
+        User admin = userRepository.findById(adminId).orElseThrow();
+        admin.setRole(UserRole.ADMIN);
+        userRepository.saveAndFlush(admin);
+
+        assertTrue(reviews.getSubmitted().stream().anyMatch(item -> item.userId().equals(sitterId)));
+        assertEquals(KycStatus.VERIFIED, reviews.approve(adminId, sitterId).kycStatus());
+        assertStatus(409, () -> reviews.approve(adminId, sitterId));
+        assertEquals(KycStatus.REJECTED, reviews.reject(adminId, sitterId, " Thiếu thông tin ").kycStatus());
+        assertStatus(409, () -> reviews.reject(adminId, sitterId, "Lần nữa"));
+        assertEquals("Thiếu thông tin", profiles.getPrivateByUserId(sitterId).getKycRejectionReason());
+
+        SitterProfileUpdateRequest update = new SitterProfileUpdateRequest();
+        update.setExperienceYears(1);
+        update.setIsAcceptingBookings(true);
+        var resent = profiles.update(sitterId, update);
+        assertEquals(KycStatus.PENDING, resent.getKycStatus());
+        assertNull(resent.getKycRejectionReason());
+    }
+
+    @Test
+    void adminsAndUsersSignInThroughSeparateDoors() {
+        UserCreateRequest request = userRequest();
+        UUID userId = users.create(request).getId();
+        LoginRequest login = new LoginRequest(request.getEmail(), request.getPassword());
+        assertNotNull(auth.login(login).accessToken());
+        assertStatus(401, () -> auth.adminLogin(login));
+
+        User user = userRepository.findById(userId).orElseThrow();
+        user.setRole(UserRole.ADMIN);
+        userRepository.saveAndFlush(user);
+        assertNotNull(auth.adminLogin(login).accessToken());
+        assertStatus(401, () -> auth.login(login));
     }
 
     @Test
@@ -226,7 +272,8 @@ class IdentityCrudTests {
     @EnableTransactionManagement
     @EnableJpaRepositories(basePackageClasses = UserRepository.class)
     @Import({UserService.class, AnimalCategoryService.class, PetService.class,
-            SitterProfileService.class, SitterServiceService.class,
+            SitterProfileService.class, SitterServiceService.class, SitterReviewService.class,
+            AuthService.class, TokenService.class, JwtConfig.class,
             UserMapper.class, AnimalCategoryMapper.class, PetMapper.class,
             SitterProfileMapper.class, SitterServiceMapper.class, PasswordConfig.class})
     static class TestConfig {

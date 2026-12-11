@@ -49,4 +49,6 @@ public class SitterProfilePrivateResponse {
     private String bankHolder;
 
     private UUID kycReviewedById;
+
+    private String kycRejectionReason;
 }

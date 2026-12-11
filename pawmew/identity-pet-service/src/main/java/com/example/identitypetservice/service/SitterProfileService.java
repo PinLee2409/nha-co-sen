@@ -50,6 +50,8 @@ public class SitterProfileService {
         }
         SitterProfile profile = sitterProfileMapper.toEntity(request);
         profile.setUser(user);
+        // Đăng ký là gửi hồ sơ chờ duyệt luôn
+        profile.setKycStatus(KycStatus.PENDING);
         if (user.getRole() == UserRole.CUSTOMER) {
             user.setRole(UserRole.PET_SITTER);
         }
@@ -83,9 +85,10 @@ public class SitterProfileService {
         boolean documentsChanged = !Objects.equals(profile.getKycDocumentUrls(), request.getKycDocumentUrls())
                 || !Objects.equals(profile.getCertifications(), request.getCertifications());
         sitterProfileMapper.updateEntity(request, profile);
-        // Giấy tờ mới cần được xét duyệt lại, không giữ kết quả của giấy tờ cũ.
-        if (documentsChanged) {
-            profile.setKycStatus(KycStatus.DRAFT);
+        // Giấy tờ mới cần được xét duyệt lại; hồ sơ chưa gửi hoặc bị từ chối thì lưu là gửi lại.
+        if (documentsChanged || profile.getKycStatus() == KycStatus.DRAFT
+                || profile.getKycStatus() == KycStatus.REJECTED) {
+            profile.setKycStatus(KycStatus.PENDING);
             profile.setKycReviewedBy(null);
             profile.setKycReviewedAt(null);
             profile.setKycRejectionReason(null);

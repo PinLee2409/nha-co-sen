@@ -28,7 +28,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/.well-known/jwks.json", "/actuator/health").permitAll()
-                        .requestMatchers(HttpMethod.POST, API + "/auth/register", API + "/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, API + "/auth/register", API + "/auth/login",
+                                API + "/auth/admin/login").permitAll()
 
                         // Người dùng đang đăng nhập
                         .requestMatchers(API + "/me/**").authenticated()
@@ -44,6 +45,7 @@ public class SecurityConfig {
                                 API + "/animal-categories/*").permitAll()
 
                         // Quản trị
+                        .requestMatchers(API + "/admin/**").hasRole("ADMIN")
                         .requestMatchers(API + "/animal-categories/**", API + "/users/**").hasRole("ADMIN")
 
                         .anyRequest().authenticated())
