@@ -1,5 +1,7 @@
 package com.example.identitypetservice.service;
 
+import org.springframework.http.HttpStatus;
+import com.example.identitypetservice.dto.response.PublicSitterResponse;
 import com.example.identitypetservice.config.JwtConfig;
 import com.example.identitypetservice.config.PasswordConfig;
 import com.example.identitypetservice.dto.request.*;
@@ -50,6 +52,7 @@ class IdentityCrudTests {
     @Autowired SitterProfileService profiles;
     @Autowired SitterServiceService services;
     @Autowired SitterReviewService reviews;
+    @Autowired SitterDirectoryService directory;
     @Autowired AuthService auth;
     @Autowired UserRepository userRepository;
     @Autowired SitterProfileRepository profileRepository;
@@ -263,6 +266,22 @@ class IdentityCrudTests {
                 .filter(row -> row.animalCategoryId().equals(categoryId)).findFirst().orElseThrow().minPrice());
     }
 
+    @Test
+    void customersOnlySeeVerifiedSittersWithOpenServices() {
+        UUID categoryId = categories.create(categoryRequest(0)).getId();
+        UUID verified = sitterWithService(categoryId, 200000L, true, KycStatus.VERIFIED);
+        UUID pending = sitterWithService(categoryId, 100000L, true, KycStatus.PENDING);
+        UUID closed = sitterWithService(categoryId, 100000L, false, KycStatus.VERIFIED);
+
+        var ids = directory.getAll().stream().map(PublicSitterResponse::id).toList();
+        assertTrue(ids.contains(verified));
+        assertFalse(ids.contains(pending));
+        assertFalse(ids.contains(closed));
+        assertEquals(200000L, directory.getById(verified).services().get(0).basePrice());
+        var error = assertThrows(ResponseStatusException.class, () -> directory.getById(pending));
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+    }
+
     private UUID sitterWithService(UUID categoryId, long price, boolean active, KycStatus status) {
         UUID sitterId = users.create(userRequest()).getId();
         profiles.create(sitterId, new SitterProfileCreateRequest());
@@ -307,6 +326,7 @@ class IdentityCrudTests {
     @EnableJpaRepositories(basePackageClasses = UserRepository.class)
     @Import({UserService.class, AnimalCategoryService.class, PetService.class,
             SitterProfileService.class, SitterServiceService.class, SitterReviewService.class,
+            SitterDirectoryService.class,
             AuthService.class, TokenService.class, JwtConfig.class,
             UserMapper.class, AnimalCategoryMapper.class, PetMapper.class,
             SitterProfileMapper.class, SitterServiceMapper.class, PasswordConfig.class})

@@ -30,9 +30,14 @@ export default function SiteHeader() {
             <Icon name="user" />
             {account.label}
           </Link>
+          {token && (
+            <Link href="/bookings" aria-label="Lịch của tôi" title="Lịch của tôi" className="hidden size-10 place-items-center rounded-full hover:bg-mint sm:grid">
+              <Icon name="calendar" />
+            </Link>
+          )}
           <div className="hidden sm:block">
-            <Link href="/pricing" className={button("pink", "sm")}>
-              Xem bảng giá
+            <Link href="/sitters" className={button("pink", "sm")}>
+              Tìm người chăm
             </Link>
           </div>
           <button
@@ -48,13 +53,13 @@ export default function SiteHeader() {
       </div>
       {open && (
         <nav aria-label="Trên điện thoại" className="flex flex-col gap-1 border-t-2 border-cocoa/10 px-5 py-4 lg:hidden">
-          {[...NAV, account].map((item) => (
+          {[...NAV, ...(token ? [{ href: "/bookings", label: "Lịch của tôi" }] : []), account].map((item) => (
             <Link key={item.href} href={item.href} onClick={close} className="rounded-2xl px-4 py-3 font-bold hover:bg-peach">
               {item.label}
             </Link>
           ))}
-          <Link href="/pricing" onClick={close} className={`${button("pink")} mt-2`}>
-            Xem bảng giá
+          <Link href="/sitters" onClick={close} className={`${button("pink")} mt-2`}>
+            Tìm người chăm
           </Link>
         </nav>
       )}

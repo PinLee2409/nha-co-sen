@@ -11,6 +11,10 @@ export const adminLogin = (payload) => apiFetch(`${BASE}/auth/admin/login`, { me
 
 export const getPrices = () => apiFetch(`${BASE}/prices`);
 
+export const listSitters = () => apiFetch(`${BASE}/sitters`);
+
+export const getSitter = (id) => apiFetch(`${BASE}/sitters/${encodeURIComponent(id)}`);
+
 export const getMe = (token) => apiFetch(`${BASE}/me`, { token });
 
 export const updateMe = (token, payload) => apiFetch(`${BASE}/me`, { method: "PUT", body: payload, token });

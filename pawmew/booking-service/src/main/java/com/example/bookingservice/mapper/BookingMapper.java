@@ -1,41 +1,52 @@
 package com.example.bookingservice.mapper;
 
-import com.example.bookingservice.dto.request.BookingCreationRequest;
+import com.example.bookingservice.dto.response.BookingResponse;
+import com.example.bookingservice.enums.BookingStatus;
+import com.example.bookingservice.enums.ServiceLocation;
 import com.example.bookingservice.model.Booking;
 import com.example.bookingservice.model.BookingDetail;
 import com.example.bookingservice.model.BookingPet;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
-import java.util.function.Function;
-@Service
-public class BookingMapper implements Function<BookingCreationRequest,Booking> {
-    @Override
-    public Booking apply(BookingCreationRequest bookingCreationRequest) {
-        Booking booking=new Booking();
-        booking.setCustomerName(bookingCreationRequest.customerName());
-        booking.setCustomerPhone(bookingCreationRequest.customerPhone());
-        booking.setSitterId(bookingCreationRequest.sitterId());
-        booking.setCustomerNote(bookingCreationRequest.customerNote());
-        for(var detail: bookingCreationRequest.details()){
-            BookingDetail bookingDetail=new BookingDetail();
-            bookingDetail.setBooking(booking);
-            bookingDetail.setServiceType(detail.serviceType());
-            bookingDetail.setServiceAddress(detail.serviceAddress());
-            bookingDetail.setServiceDistrict(detail.serviceDistrict());
-            bookingDetail.setServiceProvince(detail.serviceProvince());
-            bookingDetail.setAddressNote(detail.addressNote());
-            bookingDetail.setServiceStartAt(detail.serviceStartAt());
-            bookingDetail.setServiceEndAt(detail.serviceEndAt());
-            for(var pet: detail.pets()){
-                BookingPet bookingPet=new BookingPet();
-                bookingPet.setBooking(booking);
-                bookingPet.setBookingDetail(bookingDetail);
-                bookingPet.setPetId(pet.petId());
-                bookingPet.setSpecialCareInstruction(pet.specialCareInstruction());
-                bookingDetail.getPets().add(bookingPet);
-            }
-            booking.getDetails().add(bookingDetail);
-        }
-        return booking;
+import java.util.Set;
+
+@Component
+public class BookingMapper {
+
+    // Cột địa chỉ không được để trống, nên dùng giá trị này khi chưa biết địa chỉ nhà người chăm
+    public static final String NO_ADDRESS = "Nhà người chăm";
+
+    // Đã nhận lịch thì hai bên mới thấy liên lạc của nhau
+    private static final Set<BookingStatus> CONTACT_SHARED = Set.of(BookingStatus.AWAITING_PAYMENT,
+            BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS, BookingStatus.COMPLETED);
+
+    public BookingResponse toResponse(Booking booking, boolean forSitter) {
+        boolean shared = CONTACT_SHARED.contains(booking.getStatus());
+        return new BookingResponse(booking.getId(), booking.getBookingCode(), booking.getStatus(),
+                booking.getCancelledBy(), booking.getCustomerName(),
+                !forSitter || shared ? booking.getCustomerPhone() : null,
+                booking.getSitterId(), booking.getSitterName(),
+                forSitter || shared ? booking.getSitterPhone() : null,
+                booking.getServiceStartAt(), booking.getServiceEndAt(), booking.getTotalAmount(),
+                booking.getCustomerNote(), booking.getSitterResponseDeadline(),
+                booking.getDetails().stream().map(detail -> toDetail(detail, forSitter, shared)).toList());
+    }
+
+    private BookingResponse.Detail toDetail(BookingDetail detail, boolean forSitter, boolean shared) {
+        // Mỗi bên luôn thấy địa chỉ của chính mình
+        boolean own = forSitter == (detail.getServiceLocation() == ServiceLocation.SITTER_HOME);
+        boolean visible = own || shared;
+        return new BookingResponse.Detail(detail.getServiceType(), detail.getServiceLocation(),
+                visible && !NO_ADDRESS.equals(detail.getServiceAddress()) ? detail.getServiceAddress() : null,
+                detail.getServiceDistrict(), detail.getServiceProvince(),
+                visible ? detail.getAddressNote() : null,
+                detail.getUnits(), detail.getSubtotalAmount(),
+                detail.getPets().stream().map(this::toPet).toList());
+    }
+
+    private BookingResponse.Pet toPet(BookingPet pet) {
+        return new BookingResponse.Pet(pet.getPetNameSnapshot(), pet.getSpeciesSnapshot(), pet.getBreedSnapshot(),
+                pet.getWeightKgSnapshot(), pet.getVaccinationStatusSnapshot(), pet.getMedicalNotesSnapshot(),
+                pet.getSpecialCareInstruction(), pet.getLineAmount());
     }
 }

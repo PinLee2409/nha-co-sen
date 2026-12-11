@@ -42,4 +42,7 @@ export const SERVICES = {
   },
 };
 
+// "Quận 1, TP.HCM"
+export const formatPlace = ({ district, province }) => [district, province].filter(Boolean).join(", ");
+
 export const formatMoney = (value) => `${Number(value).toLocaleString("vi-VN")} đ`;

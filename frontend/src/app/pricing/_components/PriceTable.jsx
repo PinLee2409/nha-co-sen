@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { button } from "@/components/ui/button";
 import { EmptyState, PawLoader } from "@/components/ui/States";
@@ -69,11 +70,11 @@ export default function PriceTable() {
                   return (
                     <td key={category.id} className="px-3 py-4 align-top sm:px-6">
                       {row ? (
-                        <>
+                        <Link href={`/sitters?service=${type}&animal=${category.id}`} className="group block">
                           <span className="block text-sm font-bold">Từ</span>
                           <span className="block font-extrabold whitespace-nowrap sm:text-lg">{formatMoney(row.minPrice)}</span>
-                          <span className="text-sm text-cocoa/65">{row.sitterCount} người chăm</span>
-                        </>
+                          <span className="text-sm text-cocoa/65 underline underline-offset-4 group-hover:text-cocoa">{row.sitterCount} người chăm</span>
+                        </Link>
                       ) : (
                         <span className="text-sm text-cocoa/65">Chưa có</span>
                       )}

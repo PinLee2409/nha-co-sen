@@ -54,8 +54,8 @@ export default function Hero() {
             An tâm về quê, thoải mái du lịch. Ở PawMew, người chăm được xét duyệt trước, dịch vụ và giá ghi rõ ràng.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/pricing" className={button("pink", "lg")}>
-              Xem bảng giá
+            <Link href="/sitters" className={button("pink", "lg")}>
+              Tìm người chăm
             </Link>
             <Link href="/services" className={button("white", "lg")}>
               Khám phá dịch vụ

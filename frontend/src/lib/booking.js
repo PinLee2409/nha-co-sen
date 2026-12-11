@@ -1,0 +1,22 @@
+export const BOOKING_STATUS = {
+  PENDING_SITTER: { label: "Chờ người chăm trả lời", color: "bg-peach" },
+  AWAITING_PAYMENT: { label: "Đã nhận lịch", color: "bg-mint" },
+  CONFIRMED: { label: "Đã xác nhận", color: "bg-mint" },
+  IN_PROGRESS: { label: "Đang chăm", color: "bg-lilac" },
+  COMPLETED: { label: "Hoàn thành", color: "bg-lilac" },
+  REJECTED: { label: "Bị từ chối", color: "bg-pink" },
+  EXPIRED: { label: "Hết hạn trả lời", color: "bg-white" },
+  CANCELLED: { label: "Đã huỷ", color: "bg-white" },
+};
+
+// Dịch vụ diễn ra ở Việt Nam nên ngày giờ luôn hiểu theo giờ Việt Nam
+export const toInstant = (date, time) => new Date(`${date}T${time}:00+07:00`).toISOString();
+
+const DATE = { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" };
+
+export const formatDate = (value) => new Date(value).toLocaleDateString("vi-VN", DATE);
+
+export const formatDateTime = (value) => new Date(value).toLocaleString("vi-VN", { ...DATE, hour: "2-digit", minute: "2-digit" });
+
+// "2026-12-31" của hôm nay theo giờ Việt Nam, dùng cho thuộc tính min của ô ngày
+export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });

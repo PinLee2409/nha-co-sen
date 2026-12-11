@@ -5,30 +5,29 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 import java.util.List;
 
-public record BookingCreationRequest(@NotBlank String customerName,
-                                     @NotBlank String customerPhone,
-                                     @NotBlank String sitterId,
-                                     String customerNote,
-                                     @NotEmpty @Valid List<BookingDetailRequest>details) {
+// Tên, số điện thoại và giá do server lấy từ hồ sơ, không nhận từ client
+public record BookingCreationRequest(@NotBlank String sitterId,
+                                     @Size(max = 1000) String customerNote,
+                                     @NotEmpty @Size(max = 4) List<@Valid BookingDetailRequest> details) {
 
-    public static record BookingDetailRequest(
-                                                @NotNull ServiceType serviceType,
-                                                String serviceAddress,
-                                                String serviceDistrict,
-                                                String serviceProvince,
-                                                String addressNote,
-                                                @NotNull Instant serviceStartAt,
-                                                @NotNull Instant serviceEndAt,
-                                                List<BookingPetRequest> pets) {
+    public record BookingDetailRequest(@NotNull ServiceType serviceType,
+                                       // Địa chỉ chỉ cần khi người chăm đến nhà (dắt đi dạo, ghé nhà)
+                                       @Size(max = 300) String serviceAddress,
+                                       @Size(max = 100) String serviceDistrict,
+                                       @Size(max = 100) String serviceProvince,
+                                       @Size(max = 300) String addressNote,
+                                       @NotNull Instant serviceStartAt,
+                                       // Chỉ gửi lưu trú cần; dịch vụ khác tính theo số phút của người chăm
+                                       Instant serviceEndAt,
+                                       @NotEmpty @Size(max = 10) List<@Valid BookingPetRequest> pets) {
     }
 
-    public static record BookingPetRequest(@NotBlank String petId,
-                                           String specialCareInstruction) {
+    public record BookingPetRequest(@NotBlank String petId,
+                                    @Size(max = 500) String specialCareInstruction) {
     }
 }

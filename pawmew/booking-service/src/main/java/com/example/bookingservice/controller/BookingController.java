@@ -1,22 +1,60 @@
 package com.example.bookingservice.controller;
 
-
-import com.example.bookingservice.model.Booking;
-import com.example.bookingservice.repository.BookingRepository;
+import com.example.bookingservice.dto.request.BookingCreationRequest;
+import com.example.bookingservice.dto.response.BookingResponse;
+import com.example.bookingservice.service.BookingService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
+// Người dùng lấy từ token (subject = userId), không nhận id từ client
 @RestController
 @RequestMapping("/api/bookings")
-
+@RequiredArgsConstructor
 public class BookingController {
-    private final BookingRepository bookingRepository;
 
-    BookingController(BookingRepository repository){
-        this.bookingRepository=repository;
+    private final BookingService bookingService;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public BookingResponse create(@AuthenticationPrincipal Jwt jwt,
+                                  @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+                                  @Valid @RequestBody BookingCreationRequest request) {
+        return bookingService.create(jwt.getSubject(), authorization, request);
     }
-    @PostMapping("/create")
-    public Booking createBooking(Booking booking){
-        return bookingRepository.save(booking);
+
+    // Đơn mình đã đặt
+    @GetMapping("/mine")
+    public List<BookingResponse> getMine(@AuthenticationPrincipal Jwt jwt) {
+        return bookingService.getMine(jwt.getSubject());
+    }
+
+    // Đơn khách gửi tới người chăm
+    @GetMapping("/jobs")
+    public List<BookingResponse> getJobs(@AuthenticationPrincipal Jwt jwt) {
+        return bookingService.getJobs(jwt.getSubject());
+    }
+
+    @PostMapping("/{id}/accept")
+    public BookingResponse accept(@AuthenticationPrincipal Jwt jwt,
+                                  @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+                                  @PathVariable String id) {
+        return bookingService.accept(jwt.getSubject(), authorization, id);
+    }
+
+    @PostMapping("/{id}/reject")
+    public BookingResponse reject(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+        return bookingService.reject(jwt.getSubject(), id);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public BookingResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+        return bookingService.cancel(jwt.getSubject(), id);
     }
 }
