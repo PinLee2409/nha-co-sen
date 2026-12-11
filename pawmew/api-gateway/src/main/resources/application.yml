@@ -13,10 +13,10 @@ spring:
               uri: lb://booking-service
               predicates:
                 - Path=/api/bookings/**,/api/reviews/**
-            - id: indentity-pet-service
-              uri: lb://indentity-pet-service
+            - id: identity-pet-service
+              uri: lb://identity-pet-service
               predicates:
-                - Path=/api/indentity-pet/**
+                - Path=/api/identity-pet/**
 
             - id: notification-service
               uri: lb://notification-service

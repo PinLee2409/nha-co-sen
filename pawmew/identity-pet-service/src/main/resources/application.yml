@@ -1,0 +1,8 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: identity-pet-service
+  profiles:
+    active: local

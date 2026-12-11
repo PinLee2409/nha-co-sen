@@ -13,9 +13,9 @@
 	<version>0.0.1-SNAPSHOT</version>
 	<packaging>pom</packaging>
 	<modules>
-		<module>discovery-sever</module>
+		<module>discovery-server</module>
 		<module>api-gateway</module>
-		<module>indentity-pet-service</module>
+		<module>identity-pet-service</module>
 		<module>booking-service</module>
 		<module>payment-service</module>
 		<module>notification-service</module>

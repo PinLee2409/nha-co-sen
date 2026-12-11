@@ -19,6 +19,9 @@ spring:
     password: guest
 
 eureka:
+  # Gateway không phân giải được tên máy Windows (*.mshome.net) nên đăng ký bằng localhost
+  instance:
+    hostname: localhost
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka/

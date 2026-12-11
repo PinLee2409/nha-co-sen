@@ -1,8 +1,0 @@
-server:
-  port: 8081
-
-spring:
-  application:
-    name: indentity-pet-service
-  profiles:
-    active: local

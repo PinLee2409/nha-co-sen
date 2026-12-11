@@ -1,7 +1,7 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="discovery" type="Application" factoryName="Application">
-    <option name="MAIN_CLASS_NAME" value="com.example.discoverysever.DiscoverySeverApplication" />
-    <module name="discovery-sever" />
+    <option name="MAIN_CLASS_NAME" value="com.example.discoveryserver.DiscoveryServerApplication" />
+    <module name="discovery-server" />
     <method v="2">
       <option name="Make" enabled="true" />
     </method>

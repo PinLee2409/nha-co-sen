@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="identity" type="Application" factoryName="Application">
-    <option name="MAIN_CLASS_NAME" value="com.example.indentitypetservice.IndentityPetServiceApplication" />
+    <option name="MAIN_CLASS_NAME" value="com.example.identitypetservice.IdentityPetServiceApplication" />
     <module name="identity-pet-service" />
     <method v="2">
       <option name="Make" enabled="true" />
