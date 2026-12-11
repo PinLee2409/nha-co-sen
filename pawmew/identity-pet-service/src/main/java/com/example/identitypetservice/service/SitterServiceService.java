@@ -2,6 +2,7 @@ package com.example.identitypetservice.service;
 
 import com.example.identitypetservice.dto.request.SitterServiceCreateRequest;
 import com.example.identitypetservice.dto.request.SitterServiceUpdateRequest;
+import com.example.identitypetservice.dto.response.PriceResponse;
 import com.example.identitypetservice.dto.response.SitterServiceResponse;
 import com.example.identitypetservice.mapper.SitterServiceMapper;
 import com.example.identitypetservice.model.sitter_and_service.SitterProfile;
@@ -62,6 +63,11 @@ public class SitterServiceService {
             responses.add(sitterServiceMapper.toResponse(service));
         }
         return responses;
+    }
+
+    // Bảng giá công khai
+    public List<PriceResponse> getLowestPrices() {
+        return sitterServiceRepository.findLowestPrices();
     }
 
     // Xem chi tiết

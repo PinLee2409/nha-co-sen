@@ -8,10 +8,38 @@ export const KYC = {
 
 // Loại dịch vụ của người chăm. Gửi lưu trú tính theo ngày nên không có số phút.
 export const SERVICES = {
-  BOARDING: { label: "Gửi lưu trú", unit: "ngày", color: "bg-lilac" },
-  WALKING: { label: "Dắt đi dạo", unit: "lần", color: "bg-mint" },
-  GROOMING: { label: "Tắm, chải chuốt", unit: "lần", color: "bg-pink" },
-  DROP_IN: { label: "Ghé nhà chăm bé", unit: "lần", color: "bg-peach" },
+  BOARDING: {
+    label: "Gửi lưu trú",
+    unit: "ngày",
+    color: "bg-lilac",
+    art: "hotel",
+    summary: "Bé ở lại nhà người chăm trong lúc bạn đi xa.",
+    details: ["Có chỗ ngủ và người trông bé", "Cho ăn theo thói quen bạn dặn", "Hợp cho chuyến đi từ một ngày trở lên"],
+  },
+  WALKING: {
+    label: "Dắt đi dạo",
+    unit: "lần",
+    color: "bg-mint",
+    art: "walk",
+    summary: "Người chăm đưa bé ra ngoài vận động khi bạn bận.",
+    details: ["Mỗi lần từ 15 phút tới 8 tiếng", "Bé được đi, ngửi và xả năng lượng", "Hợp cho cún hiếu động"],
+  },
+  GROOMING: {
+    label: "Tắm, chải chuốt",
+    unit: "lần",
+    color: "bg-pink",
+    art: "bath",
+    summary: "Cho bé thơm tho, gọn gàng.",
+    details: ["Tắm và sấy khô", "Chải lông, gỡ rối", "Dặn trước nếu bé sợ nước hoặc máy sấy"],
+  },
+  DROP_IN: {
+    label: "Ghé nhà chăm bé",
+    unit: "lần",
+    color: "bg-peach",
+    art: "visit",
+    summary: "Người chăm tới tận nhà, bé không phải đổi chỗ ở.",
+    details: ["Cho ăn, thay nước, dọn vệ sinh", "Chơi với bé và báo tình hình", "Hợp cho mèo và bé nhát chỗ lạ"],
+  },
 };
 
 export const formatMoney = (value) => `${Number(value).toLocaleString("vi-VN")} đ`;

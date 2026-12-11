@@ -47,7 +47,7 @@ export default function SiteFooter() {
           <div>
             <h2 className="text-xl font-bold">Xem thêm</h2>
             <ul className="mt-3 space-y-2">
-              {[...NAV.slice(1, 4), { href: "/#hoi-dap", label: "Chính sách gửi và hủy lịch" }].map((item) => (
+              {[...NAV.slice(1, 4), { href: "/#hoi-dap", label: "Câu hỏi thường gặp" }].map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className="underline-offset-4 hover:underline">
                     {item.label}

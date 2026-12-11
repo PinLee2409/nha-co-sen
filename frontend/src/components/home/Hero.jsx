@@ -2,12 +2,11 @@ import Link from "next/link";
 import { Bone, Cloud, Heart, Paw } from "@/components/art/Doodles";
 import { Cat, Dog } from "@/components/art/Mascots";
 import { button } from "@/components/ui/button";
-import QuickBooking from "./QuickBooking";
 
-// Phòng nghỉ của bé: cửa sổ vòm, đệm nằm, hai mascot và sticker bay
+// Góc chơi của bé: cửa sổ vòm, đệm nằm, hai mascot và sticker bay
 function HeroScene() {
   return (
-    <div role="img" aria-label="Cún và mèo đang chơi trong phòng nghỉ PawMew" className="relative mx-auto aspect-[10/9] w-full max-w-lg">
+    <div role="img" aria-label="Cún và mèo đang chơi vui trong phòng" className="relative mx-auto aspect-[10/9] w-full max-w-lg">
       <div className="absolute inset-x-[6%] top-0 bottom-[8%] overflow-hidden rounded-t-full rounded-b-[48px] border-2 border-cocoa bg-lilac">
         <div className="absolute inset-x-[18%] top-[10%] h-[44%] overflow-hidden rounded-t-full rounded-b-2xl border-[6px] border-white bg-[#bfe6f5]">
           <Cloud className="bob-slow absolute top-[28%] left-[8%] w-20" />
@@ -40,7 +39,7 @@ export default function Hero() {
       <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-10 lg:grid-cols-[1.05fr_0.95fr] lg:pt-14">
         <div>
           <p className="inline-flex -rotate-2 items-center gap-2 rounded-full border-2 border-cocoa bg-mint px-4 py-1.5 text-sm font-extrabold">
-            <Paw className="size-4" /> Khách sạn và trông giữ chó mèo
+            <Paw className="size-4" /> Kết nối sen với người chăm chó mèo
           </p>
           <h1 className="mt-5 text-5xl leading-[1.08] font-extrabold text-balance sm:text-6xl xl:text-7xl">
             Bạn đi xa, <span className="relative inline-block">
@@ -52,21 +51,18 @@ export default function Hero() {
             chăm bé nha!
           </h1>
           <p className="mt-6 max-w-xl text-lg text-cocoa/80">
-            An tâm về quê, thoải mái du lịch. PawMew sẽ thay bạn yêu thương, chăm sóc và đồng hành cùng các bé thú cưng mỗi ngày.
+            An tâm về quê, thoải mái du lịch. Ở PawMew, người chăm được xét duyệt trước, dịch vụ và giá ghi rõ ràng.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/#dat-lich" className={button("pink", "lg")}>
-              Đặt lịch gửi bé
+            <Link href="/pricing" className={button("pink", "lg")}>
+              Xem bảng giá
             </Link>
-            <Link href="/#dich-vu" className={button("white", "lg")}>
+            <Link href="/services" className={button("white", "lg")}>
               Khám phá dịch vụ
             </Link>
           </div>
         </div>
         <HeroScene />
-      </div>
-      <div className="relative mx-auto mt-10 max-w-6xl px-5">
-        <QuickBooking />
       </div>
     </section>
   );

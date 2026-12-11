@@ -31,8 +31,8 @@ export default function SiteHeader() {
             {account.label}
           </Link>
           <div className="hidden sm:block">
-            <Link href="/#dat-lich" className={button("pink", "sm")}>
-              Đặt lịch gửi bé
+            <Link href="/pricing" className={button("pink", "sm")}>
+              Xem bảng giá
             </Link>
           </div>
           <button
@@ -53,8 +53,8 @@ export default function SiteHeader() {
               {item.label}
             </Link>
           ))}
-          <Link href="/#dat-lich" onClick={close} className={`${button("pink")} mt-2`}>
-            Đặt lịch gửi bé
+          <Link href="/pricing" onClick={close} className={`${button("pink")} mt-2`}>
+            Xem bảng giá
           </Link>
         </nav>
       )}

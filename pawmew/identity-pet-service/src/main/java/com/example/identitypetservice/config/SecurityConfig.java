@@ -42,6 +42,7 @@ public class SecurityConfig {
                                 API + "/sitters/*",
                                 API + "/sitters/*/services",
                                 API + "/animal-categories",
+                                API + "/prices",
                                 API + "/animal-categories/*").permitAll()
 
                         // Quản trị

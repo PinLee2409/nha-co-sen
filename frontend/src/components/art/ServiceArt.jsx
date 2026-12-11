@@ -13,28 +13,6 @@ const ART = {
       <g transform="translate(47 70) scale(.13)"><CatHead fur="#dcd0ff" /></g>
     </>
   ),
-  day: (
-    <>
-      <path d="M60 8v10M60 82v10M18 50h10M92 50h10M30 20l7 7M83 73l7 7M30 80l7-7M83 27l7-7" fill="none" {...s} />
-      <circle cx="60" cy="50" r="25" fill="#ffd966" {...s} />
-      <path d="M49 47q4-5 8 0M63 47q4-5 8 0M51 58q9 9 18 0" fill="none" {...s} />
-    </>
-  ),
-  night: (
-    <>
-      <path d="M72 14a38 38 0 1024 56 32 32 0 01-24-56z" fill="#fff3b0" {...s} />
-      <path d="M44 52q5 5 10 0M54 68q6 4 11-2" fill="none" {...s} />
-      <path d="M96 22l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM22 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff" {...s} strokeWidth="2" />
-    </>
-  ),
-  long: (
-    <>
-      <rect x="24" y="20" width="72" height="68" rx="10" fill="#fff" {...s} />
-      <path d="M24 38h72" {...s} />
-      <path d="M42 12v16M78 12v16" fill="none" {...s} strokeWidth="5" />
-      <path d="M60 78S40 66 40 54a10 10 0 0120-4 10 10 0 0120 4c0 12-20 24-20 24z" fill="#ffb7c5" {...s} />
-    </>
-  ),
   bath: (
     <>
       <g transform="translate(34 6) scale(.27)"><DogHead /></g>
@@ -45,13 +23,21 @@ const ART = {
       ))}
     </>
   ),
-  ride: (
+  walk: (
     <>
-      <path d="M14 72V52c0-4 3-6 7-7l12-3 12-18c2-3 5-4 8-4h26c4 0 7 2 9 5l10 19c5 2 8 5 8 10v18z" fill="#ffb7c5" {...s} />
-      <path d="M48 44l8-14h22l8 14z" fill="#dff3ff" {...s} />
-      <g transform="translate(55 28) scale(.13)"><CatHead fur="#ffd3b6" /></g>
-      <circle cx="36" cy="74" r="11" fill="#fff" {...s} />
-      <circle cx="86" cy="74" r="11" fill="#fff" {...s} />
+      <path d="M10 90h100" fill="none" {...s} />
+      <g transform="translate(46 20) scale(.27)"><DogHead /></g>
+      <path d="M64 76C44 92 22 80 22 58V34" fill="none" {...s} stroke="#ff8fa6" strokeWidth="5" />
+      <circle cx="22" cy="24" r="10" fill="none" {...s} stroke="#ff8fa6" strokeWidth="5" />
+      <path d="M96 22l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ffd966" {...s} strokeWidth="2" />
+    </>
+  ),
+  visit: (
+    <>
+      <path d="M30 92V44a30 30 0 0160 0v48z" fill="#fff" {...s} />
+      <g transform="translate(37 38) scale(.23)"><CatHead fur="#dcd0ff" /></g>
+      <path d="M16 92h88" fill="none" {...s} />
+      <path d="M100 38S88 31 88 23a6 6 0 0112-3 6 6 0 0112 3c0 8-12 15-12 15z" fill="#ffb7c5" {...s} strokeWidth="2" />
     </>
   ),
 };

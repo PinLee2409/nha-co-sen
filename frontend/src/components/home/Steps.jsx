@@ -5,7 +5,7 @@ import SectionTitle from "./SectionTitle";
 export default function Steps() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-16">
-      <SectionTitle title="Gửi bé chỉ 4 bước" center />
+      <SectionTitle title="Chuẩn bị gửi bé" center />
       <ol className="mt-12 grid gap-4 lg:grid-cols-4 lg:gap-0">
         {STEPS.map((step, index) => (
           <li key={step.title} className="reveal relative flex flex-col items-center px-4 text-center">

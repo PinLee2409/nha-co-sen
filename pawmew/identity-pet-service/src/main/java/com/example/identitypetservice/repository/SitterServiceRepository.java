@@ -1,7 +1,9 @@
 package com.example.identitypetservice.repository;
 
 import com.example.identitypetservice.model.sitter_and_service.SitterService;
+import com.example.identitypetservice.dto.response.PriceResponse;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.UUID;
@@ -12,6 +14,18 @@ import com.example.identitypetservice.enums.ServiceType;
 @Repository
 public interface SitterServiceRepository extends JpaRepository<SitterService, UUID> {
     List<SitterService> findAllBySitter_UserId(UUID sitterId);
+
+    // Chỉ tính dịch vụ đang mở của người chăm đã duyệt, đang nhận lịch
+    @Query("""
+            select new com.example.identitypetservice.dto.response.PriceResponse(
+                    s.serviceType, c.id, min(s.basePrice), count(distinct p.userId))
+            from SitterService s join s.animalCategory c join s.sitter p join p.user u
+            where s.isActive = true and c.isActive = true and p.isAcceptingBookings = true
+              and p.kycStatus = com.example.identitypetservice.enums.KycStatus.VERIFIED
+              and u.status = com.example.identitypetservice.model.user_and_pet.enums.UserStatus.ACTIVE
+            group by s.serviceType, c.id
+            """)
+    List<PriceResponse> findLowestPrices();
 
     Optional<SitterService> findByIdAndSitter_UserId(UUID id, UUID sitterId);
 

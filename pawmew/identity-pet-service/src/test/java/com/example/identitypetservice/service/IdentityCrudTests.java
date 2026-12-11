@@ -244,6 +244,40 @@ class IdentityCrudTests {
         assertNotEquals(boarding.getId(), services.create(sitterId, request).getId());
     }
 
+    @Test
+    void priceListOnlyCountsOpenServicesOfVerifiedSitters() {
+        UUID categoryId = categories.create(categoryRequest(0)).getId();
+        UUID verified = sitterWithService(categoryId, 200000L, true, KycStatus.VERIFIED);
+        sitterWithService(categoryId, 250000L, true, KycStatus.VERIFIED);
+        sitterWithService(categoryId, 10000L, false, KycStatus.VERIFIED);
+        sitterWithService(categoryId, 20000L, true, KycStatus.PENDING);
+
+        var rows = services.getLowestPrices().stream()
+                .filter(row -> row.animalCategoryId().equals(categoryId)).toList();
+        assertEquals(1, rows.size());
+        assertEquals(200000L, rows.get(0).minPrice());
+        assertEquals(2L, rows.get(0).sitterCount());
+
+        profiles.delete(verified);
+        assertEquals(250000L, services.getLowestPrices().stream()
+                .filter(row -> row.animalCategoryId().equals(categoryId)).findFirst().orElseThrow().minPrice());
+    }
+
+    private UUID sitterWithService(UUID categoryId, long price, boolean active, KycStatus status) {
+        UUID sitterId = users.create(userRequest()).getId();
+        profiles.create(sitterId, new SitterProfileCreateRequest());
+        var profile = profileRepository.findById(sitterId).orElseThrow();
+        profile.setKycStatus(status);
+        profileRepository.saveAndFlush(profile);
+        SitterServiceCreateRequest request = new SitterServiceCreateRequest();
+        request.setAnimalCategoryId(categoryId);
+        request.setServiceType(ServiceType.BOARDING);
+        request.setBasePrice(price);
+        request.setIsActive(active);
+        services.create(sitterId, request);
+        return sitterId;
+    }
+
     private UserCreateRequest userRequest() {
         UserCreateRequest request = new UserCreateRequest();
         request.setEmail(UUID.randomUUID() + "@example.com");

@@ -51,7 +51,7 @@ const SCENES = {
 export default function Gallery() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-16">
-      <SectionTitle title="Nhật ký của các bé">Một ngày ở PawMew: ăn, chơi, ngủ và được cưng.</SectionTitle>
+      <SectionTitle title="Một ngày vui của bé">Ăn no, chơi đã, ngủ ngon và được cưng.</SectionTitle>
       <ul className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-8">
         {GALLERY.map((photo, index) => (
           <li key={photo.id} className="reveal">
