@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Heart } from "@/components/art/Doodles";
-import { Cat, CatFace, Dog, DogFace } from "@/components/art/Mascots";
+import { CatFace, DogFace } from "@/components/art/Mascots";
 import { button } from "@/components/ui/button";
 import { EmptyState, PawLoader } from "@/components/ui/States";
 import { getMe } from "@/lib/api/identity";
 import { shortName } from "@/lib/names";
 import { clearToken, useToken } from "@/lib/session";
+import MyPets from "./MyPets";
 import ProfileForm from "./ProfileForm";
 
 const ROLES = { CUSTOMER: "Khách hàng", PET_SITTER: "Người chăm thú cưng", ADMIN: "Quản trị viên" };
@@ -105,26 +106,15 @@ export default function ProfileView() {
         <Heart className="bob absolute top-4 right-6 w-9" />
       </section>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1.3fr_0.7fr]">
+      <MyPets token={token} />
+
+      <div className="mt-8 max-w-2xl">
         <ProfileForm
           key={user.id}
           user={user}
           token={token}
           onSaved={(saved) => setResult({ key, user: saved })}
         />
-        <aside className="rounded-[28px] bg-mint">
-          <EmptyState
-            title="Các bé của bạn"
-            art={
-              <div aria-hidden="true" className="flex items-end">
-                <Dog className="w-24" />
-                <Cat sleepy fur="#fff" className="w-20" />
-              </div>
-            }
-          >
-            Phần thêm hồ sơ bé và xem lịch gửi đang được làm. Bạn quay lại sau nha.
-          </EmptyState>
-        </aside>
       </div>
     </>
   );

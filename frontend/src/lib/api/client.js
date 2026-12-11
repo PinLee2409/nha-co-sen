@@ -19,6 +19,7 @@ export async function apiFetch(path, { method = "GET", body, token } = {}) {
   } catch {
     throw new ApiError(OFFLINE);
   }
+  if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     throw new ApiError(data?.message || OFFLINE, response.status);
