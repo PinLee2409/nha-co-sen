@@ -15,6 +15,7 @@ public class RabbitConfig {
     public static final String EXCHANGE = "pawmew.events";
     public static final String BOOKING_QUEUE = "notification.booking";
     public static final String REFUND_QUEUE = "notification.refund";
+    public static final String PAYOUT_QUEUE = "notification.payout";
 
     @Bean
     TopicExchange eventsExchange() {
@@ -39,6 +40,16 @@ public class RabbitConfig {
     @Bean
     Binding refundBinding(Queue refundQueue, TopicExchange eventsExchange) {
         return BindingBuilder.bind(refundQueue).to(eventsExchange).with("refund.#");
+    }
+
+    @Bean
+    Queue payoutQueue() {
+        return new Queue(PAYOUT_QUEUE, true);
+    }
+
+    @Bean
+    Binding payoutBinding(Queue payoutQueue, TopicExchange eventsExchange) {
+        return BindingBuilder.bind(payoutQueue).to(eventsExchange).with("payout.#");
     }
 
     // Tin nhắn dạng JSON; kiểu dữ liệu lấy theo tham số của listener nên không phụ thuộc tên class bên gửi

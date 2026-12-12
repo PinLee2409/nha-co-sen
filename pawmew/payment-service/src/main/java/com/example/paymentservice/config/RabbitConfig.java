@@ -1,6 +1,6 @@
 package com.example.paymentservice.config;
 
-import com.example.paymentservice.event.RefundEventPublisher;
+import com.example.paymentservice.event.PaymentEventPublisher;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
@@ -13,7 +13,7 @@ public class RabbitConfig {
     // Khai báo exchange ở cả hai phía để bên nào chạy trước cũng được
     @Bean
     TopicExchange eventsExchange() {
-        return new TopicExchange(RefundEventPublisher.EXCHANGE, true, false);
+        return new TopicExchange(PaymentEventPublisher.EXCHANGE, true, false);
     }
 
     @Bean

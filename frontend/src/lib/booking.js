@@ -23,4 +23,7 @@ export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "A
 
 // Tài khoản nhận hoàn tiền: ba ô nhập gộp thành một dòng gửi lên server
 export const formatBank = ({ bank, number, holder }) => [bank, number, holder].map((part) => part.trim()).filter(Boolean).join(" - ");
+// Vì sao người chăm có khoản tiền công này
+export const EARNING_REASON = { COMPLETED: "Chăm xong", CANCEL_LATE: "Khách huỷ sát giờ" };
+
 export const hasBank = (fields) => Object.values(fields).every((part) => part.trim());

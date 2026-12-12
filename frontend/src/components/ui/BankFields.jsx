@@ -1,4 +1,4 @@
-// Ba ô nhập tài khoản nhận hoàn tiền. fields = { bank, number, holder }, onChange nhận bản mới.
+// Ba ô nhập tài khoản ngân hàng nhận tiền. fields = { bank, number, holder }, onChange nhận bản mới.
 const INPUT = "h-11 w-full rounded-2xl border-2 border-cocoa/20 bg-white px-4 font-bold outline-none focus:border-cocoa";
 
 export const EMPTY_BANK = { bank: "", number: "", holder: "" };

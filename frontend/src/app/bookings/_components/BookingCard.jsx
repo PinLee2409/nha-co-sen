@@ -7,7 +7,7 @@ import { actOnBooking } from "@/lib/api/booking";
 import { getCancelQuote, startPayment } from "@/lib/api/payment";
 import { BOOKING_STATUS, formatBank, formatDate, formatDateTime, hasBank } from "@/lib/booking";
 import { formatMoney, SERVICES } from "@/lib/sitter";
-import BankFields, { EMPTY_BANK } from "./BankFields";
+import BankFields, { EMPTY_BANK } from "@/components/ui/BankFields";
 import RefundNote from "./RefundNote";
 
 const VACCINES = { UNKNOWN: "Chưa rõ tiêm phòng", PARTIAL: "Tiêm chưa đủ", UP_TO_DATE: "Đã tiêm đủ" };

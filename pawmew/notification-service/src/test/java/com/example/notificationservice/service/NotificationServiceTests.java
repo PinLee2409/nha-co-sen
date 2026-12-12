@@ -3,6 +3,7 @@ package com.example.notificationservice.service;
 import com.example.notificationservice.client.IdentityClient;
 import com.example.notificationservice.enums.ReferenceType;
 import com.example.notificationservice.event.BookingEvent;
+import com.example.notificationservice.event.PayoutEvent;
 import com.example.notificationservice.event.RefundEvent;
 import com.example.notificationservice.mail.BrevoMailer;
 import com.example.notificationservice.model.Notification;
@@ -80,6 +81,16 @@ class NotificationServiceTests {
         var saved = org.mockito.ArgumentCaptor.forClass(Notification.class);
         verify(notifications).save(saved.capture());
         assertEquals("Lan đã thanh toán đơn PM-ABC12345", saved.getValue().getTitle());
+    }
+
+    @Test
+    void paidOutEarningsTellTheSitterTheAmountAndTransferReference() {
+        var event = new PayoutEvent("PAYOUT_COMPLETED", UUID.randomUUID().toString(), UUID.randomUUID().toString(),
+                390_000, 2, "FT123");
+
+        var text = NotificationService.text(event);
+
+        assertEquals("390.000 đ tiền công của 2 đơn đã được chuyển khoản cho bạn. Mã chuyển khoản: FT123.", text[1]);
     }
 
     private RefundEvent refunded() {

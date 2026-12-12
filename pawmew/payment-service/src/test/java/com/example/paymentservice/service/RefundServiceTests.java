@@ -7,7 +7,7 @@ import com.example.paymentservice.enums.RefundReason;
 import com.example.paymentservice.enums.RefundStatus;
 import com.example.paymentservice.enums.SettlementType;
 import com.example.paymentservice.event.RefundEvent;
-import com.example.paymentservice.event.RefundEventPublisher;
+import com.example.paymentservice.event.PaymentEventPublisher;
 import com.example.paymentservice.model.PaymentTransaction;
 import com.example.paymentservice.model.Refund;
 import com.example.paymentservice.repository.PaymentTransactionRepository;
@@ -32,7 +32,7 @@ class RefundServiceTests {
     private final PaymentTransactionRepository transactions = mock(PaymentTransactionRepository.class);
     private final RefundRepository refunds = mock(RefundRepository.class);
     private final BookingClient bookings = mock(BookingClient.class);
-    private final RefundEventPublisher events = mock(RefundEventPublisher.class);
+    private final PaymentEventPublisher events = mock(PaymentEventPublisher.class);
     private final RefundService service = new RefundService(transactions, refunds, bookings, events);
 
     private final UUID bookingId = UUID.randomUUID();

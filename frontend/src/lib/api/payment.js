@@ -20,5 +20,17 @@ export const setRefundBankInfo = (token, refundId, bankInfo) =>
 // Quản trị: status là PENDING (chờ hoàn) hoặc COMPLETED (đã hoàn)
 export const listRefunds = (token, status = "PENDING") => apiFetch(`${BASE}/admin/refunds?status=${status}`, { token });
 
+// Người chăm: tiền công của mình. Trả về { bankInfo, unpaidTotal, paidTotal, items }
+export const getMyEarnings = (token) => apiFetch(`${BASE}/earnings/mine`, { token });
+
+export const setPayoutBankInfo = (token, bankInfo) =>
+  apiFetch(`${BASE}/earnings/bank-info`, { method: "PUT", body: { bankInfo }, token });
+
+// Quản trị: status là UNPAID (chờ trả) hoặc PAID (đã trả)
+export const listPayouts = (token, status = "UNPAID") => apiFetch(`${BASE}/admin/payouts?status=${status}`, { token });
+
+export const payPayout = (token, sitterId, transactionIds, transferRef) =>
+  apiFetch(`${BASE}/admin/payouts/${sitterId}/pay`, { method: "POST", body: { transactionIds, transferRef }, token });
+
 export const completeRefund = (token, refundId, transferRef) =>
   apiFetch(`${BASE}/admin/refunds/${refundId}/complete`, { method: "POST", body: { transferRef }, token });

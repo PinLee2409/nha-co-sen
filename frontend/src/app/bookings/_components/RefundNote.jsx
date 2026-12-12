@@ -6,7 +6,7 @@ import { FormError } from "@/components/ui/Form";
 import { setRefundBankInfo } from "@/lib/api/payment";
 import { formatBank, hasBank } from "@/lib/booking";
 import { formatMoney } from "@/lib/sitter";
-import BankFields, { EMPTY_BANK } from "./BankFields";
+import BankFields, { EMPTY_BANK } from "@/components/ui/BankFields";
 
 const REASON = { CANCELLATION: "huỷ đơn", DUPLICATE: "thanh toán trùng", ORPHANED: "đơn đã đóng" };
 

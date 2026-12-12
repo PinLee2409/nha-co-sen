@@ -8,7 +8,7 @@ import com.example.paymentservice.enums.PaymentStatus;
 import com.example.paymentservice.enums.RefundReason;
 import com.example.paymentservice.enums.RefundStatus;
 import com.example.paymentservice.event.RefundEvent;
-import com.example.paymentservice.event.RefundEventPublisher;
+import com.example.paymentservice.event.PaymentEventPublisher;
 import com.example.paymentservice.model.PaymentTransaction;
 import com.example.paymentservice.model.Refund;
 import com.example.paymentservice.repository.PaymentTransactionRepository;
@@ -32,7 +32,7 @@ public class RefundService {
     private final PaymentTransactionRepository transactions;
     private final RefundRepository refunds;
     private final BookingClient bookings;
-    private final RefundEventPublisher events;
+    private final PaymentEventPublisher events;
 
     // ---------- xem trước số tiền khi huỷ ----------
 

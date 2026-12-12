@@ -63,6 +63,10 @@ function Sitter({ token, user }) {
 
       {profile && (
         <>
+          <Link href="/me/sitter/earnings" className="mt-5 flex items-center justify-between gap-3 rounded-[28px] border-2 border-cocoa bg-white px-5 py-4 font-extrabold shadow-pop hover:bg-peach">
+            <span>Tiền công và tài khoản nhận tiền</span>
+            <span aria-hidden="true">→</span>
+          </Link>
           <SitterServices token={token} verified={profile.kycStatus === "VERIFIED"} />
           <h2 className="mt-10 text-2xl font-extrabold">Thông tin hồ sơ</h2>
         </>

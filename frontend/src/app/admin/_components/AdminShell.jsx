@@ -4,6 +4,7 @@ import Logo from "@/components/layout/Logo";
 const PAGES = [
   { href: "/admin", label: "Duyệt người chăm" },
   { href: "/admin/refunds", label: "Hoàn tiền" },
+  { href: "/admin/payouts", label: "Tiền công" },
 ];
 
 // Khung chung của các trang quản trị
@@ -11,7 +12,7 @@ export default function AdminShell({ children }) {
   return (
     <>
       <header className="border-b-2 border-cocoa/10 bg-cream">
-        <div className="mx-auto flex h-20 max-w-5xl items-center justify-between gap-4 px-5">
+        <div className="mx-auto flex min-h-20 max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
           <div className="flex items-center gap-3">
             <Logo />
             <span className="hidden rounded-full border-2 border-cocoa bg-lilac px-3 py-0.5 text-sm font-extrabold whitespace-nowrap sm:inline-block">Quản trị</span>

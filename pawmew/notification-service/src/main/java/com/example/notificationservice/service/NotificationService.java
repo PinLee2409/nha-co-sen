@@ -5,6 +5,7 @@ import com.example.notificationservice.config.RabbitConfig;
 import com.example.notificationservice.dto.NotificationResponse;
 import com.example.notificationservice.enums.ReferenceType;
 import com.example.notificationservice.event.BookingEvent;
+import com.example.notificationservice.event.PayoutEvent;
 import com.example.notificationservice.event.RefundEvent;
 import com.example.notificationservice.mail.BrevoMailer;
 import com.example.notificationservice.model.Notification;
@@ -53,6 +54,11 @@ public class NotificationService {
         email(save(event), event.recipientUserId());
     }
 
+    @RabbitListener(queues = RabbitConfig.PAYOUT_QUEUE)
+    public void onPayoutEvent(PayoutEvent event) {
+        email(save(event), event.recipientUserId());
+    }
+
     // Email gửi sau khi đã lưu: Brevo hay identity lỗi thì chuông vẫn có thông báo
     private void email(Optional<Notification> created, String recipientUserId) {
         created.ifPresent(notification -> identity.contact(recipientUserId)
@@ -81,6 +87,16 @@ public class NotificationService {
                 event.refundId(), event.recipientUserId());
     }
 
+    // Chống trùng theo lần chuyển tiền
+    Optional<Notification> save(PayoutEvent event) {
+        if (!"PAYOUT_COMPLETED".equals(event.type())) {
+            log.warn("Bỏ qua sự kiện lạ: {}", event.type());
+            return Optional.empty();
+        }
+        return store(event.type() + ":" + event.payoutId(), "PAYOUT", text(event), ReferenceType.PAYMENT,
+                event.payoutId(), event.recipientUserId());
+    }
+
     // Lưu thông báo và người nhận trong cùng một giao dịch, để không có thông báo "mồ côi"
     private Optional<Notification> store(String dedupeKey, String type, String[] text, ReferenceType referenceType,
                                          String referenceId, String recipientUserId) {
@@ -104,8 +120,18 @@ public class NotificationService {
         });
     }
 
+    private static String money(long amount) {
+        return NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(amount) + " đ";
+    }
+
+    static String[] text(PayoutEvent event) {
+        return new String[]{"PawMew đã trả tiền công cho bạn",
+                money(event.amount()) + " tiền công của " + event.bookingCount()
+                        + " đơn đã được chuyển khoản cho bạn. Mã chuyển khoản: " + event.transferRef() + "."};
+    }
+
     static String[] text(RefundEvent event) {
-        String amount = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(event.amount()) + " đ";
+        String amount = money(event.amount());
         return new String[]{"PawMew đã hoàn tiền đơn " + event.bookingCode(),
                 amount + " của đơn " + event.bookingCode() + " đã được chuyển khoản cho bạn. Mã chuyển khoản: "
                         + event.transferRef() + "."};

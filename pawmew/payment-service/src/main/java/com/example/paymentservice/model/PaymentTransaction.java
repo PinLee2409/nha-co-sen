@@ -92,6 +92,8 @@ public class PaymentTransaction {
     @Column(length = 100)
     private String payoutTransferRef;
 
+    private UUID payoutAdminId;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

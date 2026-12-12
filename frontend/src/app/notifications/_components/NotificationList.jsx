@@ -44,7 +44,8 @@ function Inbox({ token }) {
         {list.map((item) => (
           <li key={item.id}>
             <Link
-              href="/bookings"
+              // Thông báo tiền công mở trang người chăm, còn lại là chuyện của đơn đặt lịch
+              href={item.referenceType === "PAYMENT" ? "/me/sitter/earnings" : "/bookings"}
               onClick={() => !item.read && read(item.id)}
               className={`block rounded-2xl border-2 border-cocoa p-4 hover:bg-peach ${item.read ? "bg-white" : "bg-lilac"}`}
             >
