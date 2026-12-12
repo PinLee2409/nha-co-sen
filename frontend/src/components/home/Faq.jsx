@@ -1,5 +1,5 @@
 import { CatFace } from "@/components/art/Mascots";
-import { FAQS } from "@/lib/mock/home";
+import { FAQS } from "@/lib/content/home";
 import SectionTitle from "./SectionTitle";
 
 export default function Faq() {

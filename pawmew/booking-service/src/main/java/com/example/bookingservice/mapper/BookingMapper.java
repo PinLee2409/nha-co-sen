@@ -6,6 +6,7 @@ import com.example.bookingservice.enums.ServiceLocation;
 import com.example.bookingservice.model.Booking;
 import com.example.bookingservice.model.BookingDetail;
 import com.example.bookingservice.model.BookingPet;
+import com.example.bookingservice.service.CarePolicy;
 import org.springframework.stereotype.Component;
 
 import java.util.Set;
@@ -29,6 +30,8 @@ public class BookingMapper {
                 forSitter || shared ? booking.getSitterPhone() : null,
                 booking.getServiceStartAt(), booking.getServiceEndAt(), booking.getTotalAmount(),
                 booking.getCustomerNote(), booking.getSitterResponseDeadline(),
+                booking.getStatus() == BookingStatus.CONFIRMED ? CarePolicy.startFrom(booking) : null,
+                booking.getStatus() == BookingStatus.IN_PROGRESS ? CarePolicy.completeFrom(booking) : null,
                 booking.getDetails().stream().map(detail -> toDetail(detail, forSitter, shared)).toList());
     }
 

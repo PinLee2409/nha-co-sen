@@ -7,6 +7,14 @@ spring:
   config:
     # Chạy từ thư mục pawmew, thư mục module hoặc thư mục gốc repo đều tìm được
     import: optional:file:./.env[.properties],optional:file:../.env[.properties],optional:file:./pawmew/.env[.properties]
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            # Hỏi hồ sơ ở identity: không chờ quá lâu
+            connect-timeout: 3000
+            read-timeout: 5000
 
 # Khoá kiểm tra token lấy ở identity-pet-service. Gọi API thì tìm qua Eureka (hoặc đặt identity.url)
 identity:

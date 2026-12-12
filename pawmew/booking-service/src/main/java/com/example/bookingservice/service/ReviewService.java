@@ -8,7 +8,9 @@ import com.example.bookingservice.model.Review;
 import com.example.bookingservice.repository.BookingRepository;
 import com.example.bookingservice.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,9 +24,10 @@ public class ReviewService {
     public Review createReviewRequest(ReviewCreationRequest request){
         Review review = new Review();
 
-        Booking booking=bookingRepository.findById(request.getBookingId()).orElseThrow();
+        Booking booking=bookingRepository.findById(request.getBookingId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn"));
         if(reviewRepository.existsByBookingId(booking.getId()))
-            throw new RuntimeException("Booking nay da duoc danh gia");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Đơn này đã được đánh giá");
 
         review.setBooking(booking);
         review.setReviewerId(booking.getCustomerId());
@@ -41,7 +44,7 @@ public class ReviewService {
     }
 
     public Review getReviewById(String reviewId){
-        return reviewRepository.findById(reviewId).orElseThrow(()->new RuntimeException("Khong tim thay review co id: "+reviewId));
+        return reviewRepository.findById(reviewId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá"));
     }
 
     public Review updateReviewCustomer(String reviewId,UpdateReviewCustomerRequest request){

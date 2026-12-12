@@ -1,70 +1,39 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import RequireUser from "@/components/auth/RequireUser";
 import { button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/Form";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
 import { approveSitter, listSitterApplications, rejectSitter } from "@/lib/api/identity";
 import { adminSession } from "@/lib/session";
 import { KYC } from "@/lib/sitter";
+import { useLoad } from "@/lib/useLoad";
 import ApplicationCard from "./ApplicationCard";
+import ToAdminLogin from "./ToAdminLogin";
 
 const TABS = ["PENDING", "VERIFIED", "REJECTED"];
-
-function ToAdminLogin() {
-  const router = useRouter();
-  useEffect(() => {
-    // Next giữ trang này ở dạng ẩn; lúc hiện lại có thể đã đăng nhập rồi
-    if (!adminSession.hasToken()) router.replace("/admin/login");
-  }, [router]);
-  return <PawLoader label="Đang chuyển tới trang đăng nhập…" />;
-}
 
 function signOut() {
   adminSession.clearToken();
 }
 
 function Dashboard({ token }) {
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
+  const load = useCallback(() => listSitterApplications(token), [token]);
+  const { loading, data: items, error: loadError, reload: loadAgain, setData } = useLoad(load);
   const [tab, setTab] = useState("PENDING");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let ignore = false;
-    listSitterApplications(token)
-      .then((items) => !ignore && setData({ attempt, items }))
-      .catch((failure) => !ignore && setData({ attempt, error: failure.message }));
-    return () => {
-      ignore = true;
-    };
-  }, [token, attempt]);
-
-  if (data?.attempt !== attempt) return <PawLoader label="Đang tải hồ sơ…" />;
+  if (loading) return <PawLoader label="Đang tải hồ sơ…" />;
 
   const reload = () => {
     setNotice("");
     setError("");
-    setAttempt((value) => value + 1);
+    loadAgain();
   };
 
-  if (data.error) {
-    return (
-      <EmptyState
-        title="Chưa tải được danh sách hồ sơ"
-        action={
-          <button type="button" onClick={reload} className={button("pink")}>
-            Thử lại
-          </button>
-        }
-      >
-        {data.error}
-      </EmptyState>
-    );
-  }
+  if (loadError) return <LoadError title="Chưa tải được danh sách hồ sơ" message={loadError.message} onRetry={reload} />;
 
   // reason = null là duyệt, có chữ là từ chối hoặc thu hồi
   async function review(application, reason) {
@@ -72,14 +41,14 @@ function Dashboard({ token }) {
     setError("");
     try {
       const next = reason === null ? await approveSitter(token, application.userId) : await rejectSitter(token, application.userId, reason);
-      setData((current) => ({ ...current, items: current.items.map((item) => (item.userId === next.userId ? next : item)) }));
+      setData((current) => current.map((item) => (item.userId === next.userId ? next : item)));
       setNotice(`${reason === null ? "Đã duyệt" : "Đã từ chối"} hồ sơ của ${next.fullName}.`);
     } catch (failure) {
       setError(failure.message);
     }
   }
 
-  const shown = data.items.filter((item) => item.kycStatus === tab);
+  const shown = items.filter((item) => item.kycStatus === tab);
 
   return (
     <>
@@ -104,7 +73,7 @@ function Dashboard({ token }) {
             aria-pressed={tab === status}
             className={`cursor-pointer rounded-[20px] border-2 p-4 text-left ${tab === status ? `${KYC[status].color} border-cocoa shadow-pop` : "border-cocoa/15 bg-white"}`}
           >
-            <span className="block text-4xl font-extrabold">{data.items.filter((item) => item.kycStatus === status).length}</span>
+            <span className="block text-4xl font-extrabold">{items.filter((item) => item.kycStatus === status).length}</span>
             <span className="text-sm font-extrabold">{KYC[status].label}</span>
           </button>
         ))}

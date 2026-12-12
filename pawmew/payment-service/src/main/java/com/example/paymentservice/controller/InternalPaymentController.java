@@ -25,14 +25,19 @@ public class InternalPaymentController {
         this.apiKey = apiKey;
     }
 
+    // Người chăm vừa chăm xong: ghi tiền công để quản trị viên chuyển sau
+    @PostMapping("/bookings/{bookingId}/complete")
+    public void complete(@PathVariable String bookingId,
+                         @RequestHeader(value = "X-Internal-Key", required = false) String key) {
+        requireKey(key);
+        service.settleCompletion(bookingId);
+    }
+
     // Booking vừa huỷ đơn: chốt tiền hoàn cho khách. cancelledBy là CUSTOMER hoặc SITTER.
     @PostMapping("/bookings/{bookingId}/cancel")
     public CancelQuote cancel(@PathVariable String bookingId, @RequestBody Map<String, String> body,
                               @RequestHeader(value = "X-Internal-Key", required = false) String key) {
-        if (apiKey.isBlank() || key == null || !MessageDigest.isEqual(
-                apiKey.getBytes(StandardCharsets.UTF_8), key.getBytes(StandardCharsets.UTF_8))) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+        requireKey(key);
         Actor by;
         try {
             by = Actor.valueOf(String.valueOf(body.get("cancelledBy")));
@@ -40,5 +45,12 @@ public class InternalPaymentController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cancelledBy phải là CUSTOMER hoặc SITTER");
         }
         return service.settleCancellation(bookingId, by, body.get("refundBankInfo"));
+    }
+
+    private void requireKey(String key) {
+        if (apiKey.isBlank() || key == null || !MessageDigest.isEqual(
+                apiKey.getBytes(StandardCharsets.UTF_8), key.getBytes(StandardCharsets.UTF_8))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
     }
 }

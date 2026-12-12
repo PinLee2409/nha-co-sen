@@ -1,7 +1,7 @@
 import { Heart, Paw } from "@/components/art/Doodles";
 import { Cat, Dog } from "@/components/art/Mascots";
 import Icon from "@/components/ui/Icon";
-import { REASONS } from "@/lib/mock/home";
+import { REASONS } from "@/lib/content/home";
 import SectionTitle from "./SectionTitle";
 
 const COLORS = ["bg-pink", "bg-mint", "bg-lilac", "bg-peach"];

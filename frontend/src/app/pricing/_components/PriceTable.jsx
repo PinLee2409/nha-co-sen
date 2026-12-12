@@ -1,42 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { button } from "@/components/ui/button";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import { LoadError, PawLoader } from "@/components/ui/States";
 import { getAnimalCategories, getPrices } from "@/lib/api/identity";
 import { formatMoney, SERVICES } from "@/lib/sitter";
+import { useLoad } from "@/lib/useLoad";
+
+const load = () => Promise.all([getPrices(), getAnimalCategories()]).then(([prices, categories]) => ({ prices, categories }));
 
 export default function PriceTable() {
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
+  const { loading, data, error, reload } = useLoad(load);
 
-  useEffect(() => {
-    let ignore = false;
-    Promise.all([getPrices(), getAnimalCategories()])
-      .then(([prices, categories]) => !ignore && setData({ attempt, prices, categories }))
-      .catch((error) => !ignore && setData({ attempt, error: error.message }));
-    return () => {
-      ignore = true;
-    };
-  }, [attempt]);
-
-  if (data?.attempt !== attempt) return <PawLoader label="Đang tải bảng giá…" />;
-
-  if (data.error) {
-    return (
-      <EmptyState
-        title="Chưa tải được bảng giá"
-        action={
-          <button type="button" onClick={() => setAttempt((value) => value + 1)} className={button("pink")}>
-            Thử lại
-          </button>
-        }
-      >
-        {data.error}
-      </EmptyState>
-    );
-  }
+  if (loading) return <PawLoader label="Đang tải bảng giá…" />;
+  if (error) return <LoadError title="Chưa tải được bảng giá" message={error.message} onRetry={reload} />;
 
   const find = (type, categoryId) => data.prices.find((row) => row.serviceType === type && row.animalCategoryId === categoryId);
 

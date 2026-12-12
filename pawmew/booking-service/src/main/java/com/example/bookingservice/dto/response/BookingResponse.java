@@ -26,6 +26,9 @@ public record BookingResponse(
         Long totalAmount,
         String customerNote,
         Instant sitterResponseDeadline,
+        // Mốc sớm nhất người chăm được bấm "Bắt đầu chăm" / "Hoàn thành"; null khi đơn không ở bước đó
+        Instant startFrom,
+        Instant completeFrom,
         List<Detail> details) {
 
     public record Detail(

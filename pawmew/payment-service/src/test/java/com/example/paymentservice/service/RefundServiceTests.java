@@ -53,6 +53,23 @@ class RefundServiceTests {
     }
 
     @Test
+    void completingGivesTheSitterTheirShareAndRefundsNothing() {
+        var tx = paid();
+
+        service.settleCompletion(bookingId.toString());
+        var settledAt = tx.getSettledAt();
+        service.settleCompletion(bookingId.toString());
+
+        assertEquals(SettlementType.COMPLETED, tx.getSettlementType());
+        assertEquals(270_000, tx.getSitterEarning());
+        assertEquals(30_000, tx.getPlatformFee());
+        assertEquals(0, tx.getRefundAmount());
+        assertEquals(PayoutStatus.UNPAID, tx.getPayoutStatus());
+        assertEquals(settledAt, tx.getSettledAt());
+        verifyNoInteractions(refunds);
+    }
+
+    @Test
     void cancellingLateSplitsTheMoneyAndQueuesTheRefund() {
         booking(Instant.now().minus(Duration.ofHours(1)));
         var tx = paid();

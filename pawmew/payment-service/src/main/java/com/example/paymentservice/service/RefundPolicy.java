@@ -5,8 +5,9 @@ import com.example.paymentservice.enums.SettlementType;
 import java.time.Instant;
 
 /**
- * Chính sách huỷ đơn đã thanh toán. Mọi con số nằm ở đây để đổi một chỗ.
+ * Chính sách chia tiền đơn đã thanh toán. Mọi con số nằm ở đây để đổi một chỗ.
  *
+ * Chăm xong:  nền tảng 10%, người chăm 90%.
  * Khách huỷ: trước hạn huỷ miễn phí (24 giờ trước giờ bắt đầu) được hoàn 100%.
  *            Sau hạn đó: người chăm 40%, nền tảng 10%, khách được hoàn phần còn lại (50%).
  * Người chăm huỷ: khách luôn được hoàn 100%. Huỷ sau hạn thì ghi nhận một khoản phạt (chưa trừ tiền thật).
@@ -28,6 +29,12 @@ public final class RefundPolicy {
     }
 
     private RefundPolicy() {
+    }
+
+    /** Chăm xong: nền tảng giữ phí, còn lại là tiền công người chăm. */
+    public static Settlement onComplete(long amount) {
+        long fee = amount * PLATFORM_FEE_PERCENT / 100;
+        return new Settlement(SettlementType.COMPLETED, 0, amount - fee, fee, 0, false);
     }
 
     public static Settlement onCancel(long amount, Actor by, Instant freeCancelUntil, Instant now) {

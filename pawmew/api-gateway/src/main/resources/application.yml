@@ -8,6 +8,10 @@ spring:
     gateway:
       server:
         webflux:
+          # Service không trả lời thì trả lỗi 504 thay vì để trình duyệt chờ mãi
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 30s
           routes:
             - id: booking-service
               uri: lb://booking-service

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import RequireUser from "@/components/auth/RequireUser";
 import { button } from "@/components/ui/button";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
 import { listJobs, listMyBookings } from "@/lib/api/booking";
 import { listMyRefunds } from "@/lib/api/payment";
+import { useLoad } from "@/lib/useLoad";
 import BookingCard from "./BookingCard";
 
 export default function BookingsView() {
@@ -36,23 +37,13 @@ export default function BookingsView() {
 }
 
 function Section({ title, token, load, forSitter = false, withRefunds = false, empty, action }) {
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
-  const key = `${token}:${attempt}`;
-
-  useEffect(() => {
-    let ignore = false;
+  const loadSection = useCallback(() => {
     // Khoản hoàn tiền chỉ là phần thêm: lỗi thì vẫn hiện danh sách đơn
     const refunds = withRefunds ? listMyRefunds(token).catch(() => []) : Promise.resolve([]);
-    Promise.all([load(token), refunds])
-      .then(([list, refundList]) => !ignore && setData({ key, list, refunds: refundList }))
-      .catch((error) => !ignore && setData({ key, error: error.message }));
-    return () => {
-      ignore = true;
-    };
-  }, [token, key, load, withRefunds]);
+    return Promise.all([load(token), refunds]).then(([list, refundList]) => ({ list, refunds: refundList }));
+  }, [token, load, withRefunds]);
+  const { loading, data, error, reload, setData } = useLoad(loadSection);
 
-  const reload = () => setAttempt((value) => value + 1);
   const replace = (booking) => {
     setData((current) => ({ ...current, list: current.list.map((item) => (item.id === booking.id ? booking : item)) }));
     // Huỷ đơn đã thanh toán có thể vừa tạo một khoản hoàn tiền
@@ -66,25 +57,10 @@ function Section({ title, token, load, forSitter = false, withRefunds = false, e
     setData((current) => ({ ...current, refunds: current.refunds.map((item) => (item.id === refund.id ? refund : item)) }));
 
   let body;
-  if (data?.key !== key) body = <PawLoader label="Đang tải lịch…" />;
-  else if (data.error) {
-    body = (
-      <EmptyState
-        title="Chưa tải được lịch"
-        action={
-          <button type="button" onClick={reload} className={button("pink")}>
-            Thử lại
-          </button>
-        }
-      >
-        {data.error}
-      </EmptyState>
-    );
-  } else if (data.list.length === 0) {
-    body = (
-      <EmptyState title={empty} action={action} />
-    );
-  } else {
+  if (loading) body = <PawLoader label="Đang tải lịch…" />;
+  else if (error) body = <LoadError title="Chưa tải được lịch" message={error.message} onRetry={reload} />;
+  else if (data.list.length === 0) body = <EmptyState title={empty} action={action} />;
+  else {
     body = (
       <ul className="mt-4 space-y-4">
         {data.list.map((booking) => (

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Wave } from "@/components/art/Doodles";
 import { Cat, Dog } from "@/components/art/Mascots";
 import Icon from "@/components/ui/Icon";
-import { CONTACT, NAV } from "@/lib/mock/home";
+import { CONTACT, NAV } from "@/lib/content/home";
 import Logo from "./Logo";
 
 export default function SiteFooter() {

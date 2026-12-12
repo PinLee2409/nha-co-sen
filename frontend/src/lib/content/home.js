@@ -1,4 +1,5 @@
-// DỮ LIỆU MẪU: thông tin liên hệ là bịa để dựng giao diện. Thay bằng dữ liệu thật/API sau.
+// Nội dung tĩnh của trang chủ, đầu trang và chân trang.
+// Thông tin liên hệ là bịa để dựng giao diện: thay trước khi đưa lên thật.
 export const NAV = [
   { href: "/", label: "Trang chủ" },
   { href: "/services", label: "Dịch vụ" },

@@ -1,26 +1,19 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import RequireUser from "@/components/auth/RequireUser";
 import { button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/Form";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
 import { completeRefund, listRefunds } from "@/lib/api/payment";
 import { formatDateTime } from "@/lib/booking";
 import { adminSession } from "@/lib/session";
 import { formatMoney } from "@/lib/sitter";
+import { useLoad } from "@/lib/useLoad";
+import ToAdminLogin from "../../_components/ToAdminLogin";
 
 const TABS = { PENDING: "Chờ hoàn", COMPLETED: "Đã hoàn" };
 const REASON = { CANCELLATION: "Huỷ đơn", DUPLICATE: "Thanh toán trùng", ORPHANED: "Đơn đã đóng" };
-
-function ToAdminLogin() {
-  const router = useRouter();
-  useEffect(() => {
-    if (!adminSession.hasToken()) router.replace("/admin/login");
-  }, [router]);
-  return <PawLoader label="Đang chuyển tới trang đăng nhập…" />;
-}
 
 function RefundCard({ refund, token, onDone }) {
   const [reference, setReference] = useState("");
@@ -82,46 +75,21 @@ function RefundCard({ refund, token, onDone }) {
 
 function Dashboard({ token }) {
   const [tab, setTab] = useState("PENDING");
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
-  const key = `${tab}:${attempt}`;
-
-  useEffect(() => {
-    let ignore = false;
-    listRefunds(token, tab)
-      .then((items) => !ignore && setData({ key, items }))
-      .catch((failure) => !ignore && setData({ key, error: failure.message }));
-    return () => {
-      ignore = true;
-    };
-  }, [token, tab, key]);
-
-  const reload = () => setAttempt((value) => value + 1);
+  const load = useCallback(() => listRefunds(token, tab), [token, tab]);
+  const { loading, data: items, error, reload, setData } = useLoad(load);
 
   let body;
-  if (data?.key !== key) body = <PawLoader label="Đang tải khoản hoàn…" />;
-  else if (data.error) {
-    body = (
-      <EmptyState
-        title="Chưa tải được khoản hoàn"
-        action={
-          <button type="button" onClick={reload} className={button("pink")}>
-            Thử lại
-          </button>
-        }
-      >
-        {data.error}
-      </EmptyState>
-    );
-  } else if (data.items.length === 0) {
+  if (loading) body = <PawLoader label="Đang tải khoản hoàn…" />;
+  else if (error) body = <LoadError title="Chưa tải được khoản hoàn" message={error.message} onRetry={reload} />;
+  else if (items.length === 0) {
     body = <EmptyState title={tab === "PENDING" ? "Không có khoản nào đang chờ hoàn" : "Chưa hoàn khoản nào"} />;
   } else {
     body = (
       <ul className="mt-5 space-y-5">
-        {data.items.map((refund) => (
+        {items.map((refund) => (
           <li key={refund.id}>
             {/* Hoàn xong thì khoản này chuyển sang tab "Đã hoàn", nên bỏ khỏi danh sách đang xem */}
-            <RefundCard refund={refund} token={token} onDone={() => setData((current) => ({ ...current, items: current.items.filter((item) => item.id !== refund.id) }))} />
+            <RefundCard refund={refund} token={token} onDone={() => setData((current) => current.filter((item) => item.id !== refund.id))} />
           </li>
         ))}
       </ul>

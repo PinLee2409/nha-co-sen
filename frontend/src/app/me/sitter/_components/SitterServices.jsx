@@ -1,37 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/Form";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import Modal from "@/components/ui/Modal";
+import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
 import { deleteMyService, getAnimalCategories, listMyServices } from "@/lib/api/identity";
+import { useLoad } from "@/lib/useLoad";
 import ServiceCard from "./ServiceCard";
 import ServiceForm from "./ServiceForm";
 
-// Gọi showModal ngay khi hộp thoại được gắn vào trang
-const openDialog = (node) => {
-  if (node && !node.open) node.showModal();
-};
-
 export default function SitterServices({ token, verified }) {
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
+  const load = useCallback(() => Promise.all([listMyServices(token), getAnimalCategories()]).then(([services, categories]) => ({ services, categories })), [token]);
+  const { loading, data, error: loadError, reload, setData } = useLoad(load);
   // undefined: đóng form, null: thêm mới, object: đang sửa
   const [editing, setEditing] = useState(undefined);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    let ignore = false;
-    Promise.all([listMyServices(token), getAnimalCategories()])
-      .then(([services, categories]) => !ignore && setData({ attempt, services, categories }))
-      .catch((failure) => !ignore && setData({ attempt, error: failure.message }));
-    return () => {
-      ignore = true;
-    };
-  }, [token, attempt]);
-
-  const loading = data?.attempt !== attempt;
 
   function openForm(service) {
     setNotice("");
@@ -41,7 +26,7 @@ export default function SitterServices({ token, verified }) {
 
   function saved(service) {
     const isNew = !data.services.some((item) => item.id === service.id);
-    setData({ ...data, services: isNew ? [...data.services, service] : data.services.map((item) => (item.id === service.id ? service : item)) });
+    setData((current) => ({ ...current, services: isNew ? [...current.services, service] : current.services.map((item) => (item.id === service.id ? service : item)) }));
     setNotice(isNew ? "Đã thêm dịch vụ." : "Đã lưu dịch vụ.");
     setEditing(undefined);
   }
@@ -62,7 +47,7 @@ export default function SitterServices({ token, verified }) {
     <section className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-extrabold">Dịch vụ và giá</h2>
-        {!loading && data.services?.length > 0 && (
+        {data?.services.length > 0 && (
           <button type="button" onClick={() => openForm(null)} className={button("pink", "sm")}>
             Thêm dịch vụ
           </button>
@@ -81,17 +66,8 @@ export default function SitterServices({ token, verified }) {
 
       {loading ? (
         <PawLoader label="Đang tải dịch vụ…" />
-      ) : data.error ? (
-        <EmptyState
-          title="Chưa tải được dịch vụ"
-          action={
-            <button type="button" onClick={() => setAttempt((value) => value + 1)} className={button("pink")}>
-              Thử lại
-            </button>
-          }
-        >
-          {data.error}
-        </EmptyState>
+      ) : loadError ? (
+        <LoadError title="Chưa tải được dịch vụ" message={loadError.message} onRetry={reload} />
       ) : data.services.length === 0 ? (
         <EmptyState
           title="Chưa có dịch vụ nào"
@@ -114,18 +90,9 @@ export default function SitterServices({ token, verified }) {
       )}
 
       {editing !== undefined && (
-        <dialog
-          key={editing?.id ?? "new"}
-          ref={openDialog}
-          onClose={() => setEditing(undefined)}
-          aria-labelledby="service-form-title"
-          className="m-auto max-h-[90dvh] w-[min(94vw,36rem)] overflow-y-auto rounded-[28px] border-2 border-cocoa bg-cream p-6 text-cocoa backdrop:bg-cocoa/50"
-        >
-          <h2 id="service-form-title" className="mb-4 text-3xl font-extrabold">
-            {editing ? "Sửa dịch vụ" : "Thêm dịch vụ"}
-          </h2>
+        <Modal key={editing?.id ?? "new"} title={editing ? "Sửa dịch vụ" : "Thêm dịch vụ"} onClose={() => setEditing(undefined)}>
           <ServiceForm service={editing} categories={data.categories} token={token} onSaved={saved} onCancel={() => setEditing(undefined)} />
-        </dialog>
+        </Modal>
       )}
     </section>
   );

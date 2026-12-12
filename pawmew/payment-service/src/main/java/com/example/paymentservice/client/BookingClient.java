@@ -1,5 +1,6 @@
 package com.example.paymentservice.client;
 
+import com.example.paymentservice.config.HttpTimeouts;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -16,7 +17,9 @@ public class BookingClient {
     private final String apiKey;
 
     public BookingClient(@Value("${booking.url}") String url, @Value("${internal.api-key:}") String apiKey) {
-        this.http = RestClient.builder().baseUrl(url).build();
+        this.http = RestClient.builder().baseUrl(url)
+                .requestFactory(HttpTimeouts.factory(HttpTimeouts.READ))
+                .build();
         this.apiKey = apiKey;
     }
 

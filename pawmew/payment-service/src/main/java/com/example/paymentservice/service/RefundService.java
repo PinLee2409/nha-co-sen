@@ -63,13 +63,7 @@ public class RefundService {
         }
         if (tx.getSettledAt() == null) {
             Settlement s = RefundPolicy.onCancel(tx.getAmount(), by, booking.freeCancelUntil(), Instant.now());
-            tx.setSettlementType(s.type());
-            tx.setRefundAmount(s.refund());
-            tx.setPlatformFee(s.platformFee());
-            tx.setSitterEarning(s.sitterEarning());
-            tx.setSitterPenaltyAmount(s.sitterPenalty());
-            tx.setSettledAt(Instant.now());
-            tx.setPayoutStatus(s.sitterEarning() > 0 ? PayoutStatus.UNPAID : PayoutStatus.NONE);
+            apply(tx, s);
             if (s.refund() > 0) {
                 // Tiền hoàn là của khách: người chăm huỷ thì không nhận tài khoản gửi kèm
                 openRefund(tx, RefundReason.CANCELLATION, s.refund(), by == Actor.CUSTOMER ? bankInfo : null);
@@ -78,6 +72,26 @@ public class RefundService {
         boolean late = tx.getSettlementType() == com.example.paymentservice.enums.SettlementType.CANCEL_LATE;
         return new CancelQuote(true, tx.getAmount(), tx.getRefundAmount(), tx.getSitterEarning(), tx.getPlatformFee(),
                 late, by.name());
+    }
+
+    // ---------- chốt tiền khi chăm xong (booking-service gọi) ----------
+
+    /** Gọi lại nhiều lần vẫn an toàn: đơn đã chốt thì giữ nguyên. */
+    @Transactional
+    public void settleCompletion(String bookingId) {
+        transactions.findFirstByBookingIdAndStatus(UUID.fromString(bookingId), PaymentStatus.SUCCESS)
+                .filter(tx -> tx.getSettledAt() == null)
+                .ifPresent(tx -> apply(tx, RefundPolicy.onComplete(tx.getAmount())));
+    }
+
+    private static void apply(PaymentTransaction tx, Settlement s) {
+        tx.setSettlementType(s.type());
+        tx.setRefundAmount(s.refund());
+        tx.setPlatformFee(s.platformFee());
+        tx.setSitterEarning(s.sitterEarning());
+        tx.setSitterPenaltyAmount(s.sitterPenalty());
+        tx.setSettledAt(Instant.now());
+        tx.setPayoutStatus(s.sitterEarning() > 0 ? PayoutStatus.UNPAID : PayoutStatus.NONE);
     }
 
     /** Giao dịch trùng hoặc đơn đã đóng: hoàn đủ số tiền đã thu. Nằm trong giao dịch của người gọi. */

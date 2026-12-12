@@ -1,6 +1,7 @@
 // Trạng thái đang tải và trống dùng chung
 import { Paw } from "@/components/art/Doodles";
 import { CatFace } from "@/components/art/Mascots";
+import { button } from "./button";
 
 export function PawLoader({ label = "Đang tải…" }) {
   return (
@@ -14,6 +15,23 @@ export function PawLoader({ label = "Đang tải…" }) {
       </div>
       <p className="text-sm font-bold">{label}</p>
     </div>
+  );
+}
+
+// Tải lỗi: báo lỗi kèm nút thử lại
+export function LoadError({ title, message, onRetry, art }) {
+  return (
+    <EmptyState
+      title={title}
+      art={art}
+      action={
+        <button type="button" onClick={onRetry} className={button("pink")}>
+          Thử lại
+        </button>
+      }
+    >
+      {message}
+    </EmptyState>
   );
 }
 

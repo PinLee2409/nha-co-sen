@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { button } from "@/components/ui/button";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
 import { getSitter } from "@/lib/api/identity";
 import { formatMoney, formatPlace, SERVICES } from "@/lib/sitter";
+import { useLoad } from "@/lib/useLoad";
 import Initial from "./Initial";
 
 const BACK = (
@@ -17,44 +18,22 @@ const BACK = (
 
 export default function SitterDetail() {
   const { id } = useParams();
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
-  const key = `${id}:${attempt}`;
+  const load = useCallback(() => getSitter(id), [id]);
+  const { loading, data: sitter, error, reload } = useLoad(load);
 
-  useEffect(() => {
-    let ignore = false;
-    getSitter(id)
-      .then((sitter) => !ignore && setData({ key, sitter }))
-      .catch((error) => !ignore && setData({ key, error }));
-    return () => {
-      ignore = true;
-    };
-  }, [id, key]);
+  if (loading) return <PawLoader label="Đang tải hồ sơ…" />;
 
-  if (data?.key !== key) return <PawLoader label="Đang tải hồ sơ…" />;
-
-  if (data.error) {
+  if (error) {
     // 400: mã trên địa chỉ trang không đúng dạng
-    const missing = data.error.status === 404 || data.error.status === 400;
-    return (
-      <EmptyState
-        title={missing ? "Không tìm thấy người chăm này" : "Chưa tải được hồ sơ"}
-        action={
-          missing ? (
-            BACK
-          ) : (
-            <button type="button" onClick={() => setAttempt((value) => value + 1)} className={button("pink")}>
-              Thử lại
-            </button>
-          )
-        }
-      >
-        {missing ? "Có thể người này đã tạm ngưng nhận bé." : data.error.message}
-      </EmptyState>
-    );
+    if (error.status === 404 || error.status === 400) {
+      return (
+        <EmptyState title="Không tìm thấy người chăm này" action={BACK}>
+          Có thể người này đã tạm ngưng nhận bé.
+        </EmptyState>
+      );
+    }
+    return <LoadError title="Chưa tải được hồ sơ" message={error.message} onRetry={reload} />;
   }
-
-  const { sitter } = data;
 
   return (
     <>

@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.client.RestTemplate;
 
 @Configuration
 @EnableWebSecurity
@@ -30,8 +31,9 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         // Tự kiểm tra khoá nội bộ trong controller; gateway không chuyển đường này ra ngoài
                         .requestMatchers("/internal/**").permitAll()
-                        // API đánh giá chưa gắn đăng nhập, giữ nguyên như trước
-                        .requestMatchers("/api/reviews/**").permitAll()
+                        // Khoá tạm API đánh giá: chưa kiểm tra ai được sửa, xoá, và trả cả đơn (tên, số điện thoại khách).
+                        // Mở lại khi đã phân quyền và trả DTO thay vì entity.
+                        .requestMatchers("/api/reviews", "/api/reviews/**").denyAll()
                         .requestMatchers("/api/bookings/jobs", "/api/bookings/*/accept", "/api/bookings/*/reject")
                         .hasRole("PET_SITTER")
                         .anyRequest().authenticated())
@@ -43,7 +45,9 @@ public class SecurityConfig {
     // Kiểm tra chữ ký bằng khoá công khai do identity phát
     @Bean
     public JwtDecoder jwtDecoder(@Value("${identity.jwks-uri}") String jwksUri) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwksUri).build();
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwksUri)
+                .restOperations(new RestTemplate(HttpTimeouts.factory(HttpTimeouts.READ)))
+                .build();
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("identity-pet-service"));
         return decoder;
     }

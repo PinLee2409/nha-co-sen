@@ -5,7 +5,7 @@ export const BOOKING_STATUS = {
   IN_PROGRESS: { label: "Đang chăm", color: "bg-lilac" },
   COMPLETED: { label: "Hoàn thành", color: "bg-lilac" },
   REJECTED: { label: "Bị từ chối", color: "bg-pink" },
-  EXPIRED: { label: "Hết hạn trả lời", color: "bg-white" },
+  EXPIRED: { label: "Đã hết hạn", color: "bg-white" },
   CANCELLED: { label: "Đã huỷ", color: "bg-white" },
 };
 

@@ -14,6 +14,8 @@ const VACCINES = { UNKNOWN: "Chưa rõ tiêm phòng", PARTIAL: "Tiêm chưa đ�
 
 export default function BookingCard({ booking, token, forSitter, onChange, refund, onRefundChange }) {
   const [asking, setAsking] = useState(false);
+  // Hoàn thành là chốt tiền công, nên hỏi lại một lần
+  const [finishing, setFinishing] = useState(false);
   // Đơn đã thanh toán: số tiền hoàn báo trước khi huỷ ({ error } nếu chưa lấy được)
   const [quote, setQuote] = useState(null);
   const [bank, setBank] = useState(EMPTY_BANK);
@@ -26,6 +28,11 @@ export default function BookingCard({ booking, token, forSitter, onChange, refun
   const awaitingPayment = booking.status === "AWAITING_PAYMENT";
   const canPay = !forSitter && awaitingPayment && upcoming;
   const paid = booking.status === "CONFIRMED";
+  // Người chăm bấm khi nhận bé và khi trả bé; server cho biết mốc sớm nhất được bấm
+  const startOpen = booking.startFrom && new Date(booking.startFrom) <= new Date();
+  const completeOpen = booking.completeFrom && new Date(booking.completeFrom) <= new Date();
+  const canStart = forSitter && paid && startOpen;
+  const canComplete = forSitter && booking.status === "IN_PROGRESS" && completeOpen;
   const canCancel = upcoming && (awaitingPayment || paid || (!forSitter && pending));
   const otherName = forSitter ? booking.customerName : booking.sitterName;
   const otherPhone = forSitter ? booking.customerPhone : booking.sitterPhone;
@@ -138,7 +145,14 @@ export default function BookingCard({ booking, token, forSitter, onChange, refun
         </p>
       )}
 
-      {(canAnswer || canPay || canCancel) && (
+      {forSitter && paid && !startOpen && booking.startFrom && (
+        <p className="text-sm text-cocoa/65">Nút Bắt đầu chăm mở lúc {formatDateTime(booking.startFrom)}.</p>
+      )}
+      {forSitter && booking.status === "IN_PROGRESS" && !completeOpen && booking.completeFrom && (
+        <p className="text-sm text-cocoa/65">Nút Hoàn thành mở từ ngày {formatDate(booking.completeFrom)}.</p>
+      )}
+
+      {(canAnswer || canPay || canCancel || canStart || canComplete) && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {canPay && (
             <button type="button" onClick={pay} disabled={busy} className={button("pink", "sm")}>
@@ -155,6 +169,29 @@ export default function BookingCard({ booking, token, forSitter, onChange, refun
               </button>
             </>
           )}
+          {canStart && (
+            <button type="button" onClick={() => act("start")} disabled={busy} className={button("mint", "sm")}>
+              {busy ? "Đang lưu…" : "Bắt đầu chăm"}
+            </button>
+          )}
+          {canComplete &&
+            (finishing ? (
+              <div className="w-full">
+                <p className="font-extrabold">Bạn đã trả bé cho khách rồi chứ?</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => act("complete")} disabled={busy} className={button("mint", "sm")}>
+                    {busy ? "Đang lưu…" : "Đúng, hoàn thành"}
+                  </button>
+                  <button type="button" onClick={() => setFinishing(false)} disabled={busy} className={button("white", "sm")}>
+                    Chưa
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setFinishing(true)} className={button("mint", "sm")}>
+                Hoàn thành
+              </button>
+            ))}
           {canCancel &&
             (asking ? (
               <div className="w-full">

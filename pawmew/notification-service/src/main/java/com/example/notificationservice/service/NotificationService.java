@@ -130,6 +130,12 @@ public class NotificationService {
                     "Đơn " + code + time + " đã được huỷ và bạn được hoàn đủ tiền. Vào Lịch của tôi để nhập tài khoản nhận tiền nha."};
             case "BOOKING_EXPIRED" -> new String[]{"Đơn " + code + " đã hết hạn",
                     "Người chăm chưa trả lời trong 24 giờ nên đơn được đóng lại. Bạn có thể đặt lại hoặc chọn người khác."};
+            case "BOOKING_PAYMENT_EXPIRED" -> new String[]{"Đơn " + code + " đã hết hạn thanh toán",
+                    "Đơn " + code + time + " chưa được thanh toán trước giờ bắt đầu nên đã đóng. Bạn có thể đặt lịch mới."};
+            case "BOOKING_STARTED" -> new String[]{who + " đã bắt đầu chăm bé",
+                    "Đơn " + code + " đang được chăm."};
+            case "BOOKING_COMPLETED" -> new String[]{"Đơn " + code + " đã hoàn thành",
+                    "Đơn " + code + " với " + who + " đã chăm xong. Cảm ơn bạn đã dùng PawMew."};
             default -> null;
         };
     }

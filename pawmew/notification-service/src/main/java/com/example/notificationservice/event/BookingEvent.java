@@ -5,7 +5,8 @@ import java.time.Instant;
 /**
  * Sự kiện do booking-service phát khi đơn đổi trạng thái.
  * type: BOOKING_REQUESTED, BOOKING_ACCEPTED, BOOKING_REJECTED, BOOKING_PAID, BOOKING_CANCELLED, BOOKING_EXPIRED,
- * BOOKING_CANCELLED_REFUND (người chăm huỷ đơn đã thanh toán, khách được hoàn tiền).
+ * BOOKING_CANCELLED_REFUND (người chăm huỷ đơn đã thanh toán, khách được hoàn tiền),
+ * BOOKING_PAYMENT_EXPIRED, BOOKING_STARTED, BOOKING_COMPLETED (khách không thanh toán trước giờ bắt đầu).
  * actorName là người vừa thao tác (hiện trong nội dung thông báo cho recipientUserId).
  */
 public record BookingEvent(String type, String bookingId, String bookingCode, String recipientUserId,

@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import RequireUser from "@/components/auth/RequireUser";
 import { button } from "@/components/ui/button";
 import Field from "@/components/ui/Field";
 import { FormError, SubmitButton } from "@/components/ui/Form";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
 import TextArea from "@/components/ui/TextArea";
 import { createBooking } from "@/lib/api/booking";
 import { getSitter, listPets } from "@/lib/api/identity";
 import { toInstant, today } from "@/lib/booking";
 import { formatMoney, SERVICES } from "@/lib/sitter";
+import { useLoad } from "@/lib/useLoad";
 
 const EMPTY = { service: "", petIds: [], date: "", endDate: "", time: "09:00", address: "", district: "", province: "", addressNote: "", note: "" };
 
@@ -26,35 +27,11 @@ export default function BookingForm() {
 }
 
 function Loader({ id, user, token }) {
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
+  const load = useCallback(() => Promise.all([getSitter(id), listPets(token)]).then(([sitter, pets]) => ({ sitter, pets })), [id, token]);
+  const { loading, data, error, reload } = useLoad(load);
 
-  useEffect(() => {
-    let ignore = false;
-    Promise.all([getSitter(id), listPets(token)])
-      .then(([sitter, pets]) => !ignore && setData({ attempt, sitter, pets }))
-      .catch((error) => !ignore && setData({ attempt, error: error.message }));
-    return () => {
-      ignore = true;
-    };
-  }, [id, token, attempt]);
-
-  if (data?.attempt !== attempt) return <PawLoader />;
-
-  if (data.error) {
-    return (
-      <EmptyState
-        title="Chưa đặt lịch được"
-        action={
-          <button type="button" onClick={() => setAttempt((value) => value + 1)} className={button("pink")}>
-            Thử lại
-          </button>
-        }
-      >
-        {data.error}
-      </EmptyState>
-    );
-  }
+  if (loading) return <PawLoader />;
+  if (error) return <LoadError title="Chưa đặt lịch được" message={error.message} onRetry={reload} />;
 
   if (data.sitter.id === user.id) {
     return <EmptyState title="Đây là hồ sơ của bạn">Bạn không đặt lịch với chính mình được.</EmptyState>;

@@ -1,6 +1,6 @@
 import { Bone, Heart, Paw } from "@/components/art/Doodles";
 import { Cat, CatFace, Dog, DogFace } from "@/components/art/Mascots";
-import { GALLERY } from "@/lib/mock/home";
+import { GALLERY } from "@/lib/content/home";
 import SectionTitle from "./SectionTitle";
 
 const SCENES = {

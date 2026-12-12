@@ -127,6 +127,14 @@ class NotificationServiceTests {
     }
 
     @Test
+    void customerIsToldWhenAnUnpaidBookingCloses() {
+        String[] text = NotificationService.text(event("BOOKING_PAYMENT_EXPIRED"));
+
+        assertEquals("Đơn PM-ABC12345 đã hết hạn thanh toán", text[0]);
+        assertTrue(text[1].contains("chưa được thanh toán"));
+    }
+
+    @Test
     void unknownEventTypeIsIgnored() {
         Optional<Notification> saved = service.save(event("BOOKING_SOMETHING_ELSE"));
 

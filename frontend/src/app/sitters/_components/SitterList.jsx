@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { button } from "@/components/ui/button";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
 import { getAnimalCategories, listSitters } from "@/lib/api/identity";
 import { formatMoney, formatPlace, SERVICES } from "@/lib/sitter";
+import { useLoad } from "@/lib/useLoad";
 import Initial from "./Initial";
+
+const load = () => Promise.all([listSitters(), getAnimalCategories()]).then(([sitters, categories]) => ({ sitters, categories }));
 
 function Filter({ label, value, options, onChange }) {
   return (
@@ -58,35 +60,10 @@ function SitterCard({ sitter, services }) {
 export default function SitterList() {
   const router = useRouter();
   const params = useSearchParams();
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
+  const { loading, data, error, reload } = useLoad(load);
 
-  useEffect(() => {
-    let ignore = false;
-    Promise.all([listSitters(), getAnimalCategories()])
-      .then(([sitters, categories]) => !ignore && setData({ attempt, sitters, categories }))
-      .catch((error) => !ignore && setData({ attempt, error: error.message }));
-    return () => {
-      ignore = true;
-    };
-  }, [attempt]);
-
-  if (data?.attempt !== attempt) return <PawLoader label="Đang tìm người chăm…" />;
-
-  if (data.error) {
-    return (
-      <EmptyState
-        title="Chưa tải được danh sách"
-        action={
-          <button type="button" onClick={() => setAttempt((value) => value + 1)} className={button("pink")}>
-            Thử lại
-          </button>
-        }
-      >
-        {data.error}
-      </EmptyState>
-    );
-  }
+  if (loading) return <PawLoader label="Đang tìm người chăm…" />;
+  if (error) return <LoadError title="Chưa tải được danh sách" message={error.message} onRetry={reload} />;
 
   const service = params.get("service") ?? "";
   const animal = params.get("animal") ?? "";

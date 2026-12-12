@@ -34,7 +34,8 @@ class BookingServiceTests {
     private final IdentityPetClient identity = mock(IdentityPetClient.class);
     private final BookingEventPublisher events = mock(BookingEventPublisher.class);
     private final PaymentClient payments = mock(PaymentClient.class);
-    private final BookingService service = new BookingService(repository, identity, new BookingMapper(), events, payments);
+    private final BookingService service = new BookingService(repository, identity, new BookingMapper(), events, payments,
+            org.springframework.transaction.support.TransactionOperations.withoutTransaction());
 
     private final Instant start = Instant.parse("2099-01-10T02:00:00Z");
 
@@ -242,6 +243,101 @@ class BookingServiceTests {
 
         assertStatus(HttpStatus.CONFLICT, () -> service.cancel("customer", "a", null));
         verifyNoInteractions(payments);
+    }
+
+    @Test
+    void anAcceptedBookingExpiresWhenItIsStillUnpaidAfterTheStartTime() {
+        Booking unpaid = visit("a", BookingStatus.AWAITING_PAYMENT, ServiceType.BOARDING,
+                Instant.now().minus(Duration.ofHours(1)), start);
+        unpaid.setPaymentExpiresAt(unpaid.getServiceStartAt());
+        unpaid.setSitterName("Sen");
+        when(repository.findAllByStatusAndPaymentExpiresAtBefore(eq(BookingStatus.AWAITING_PAYMENT), any()))
+                .thenReturn(List.of(unpaid));
+
+        service.expireOverdue();
+
+        assertEquals(BookingStatus.EXPIRED, unpaid.getStatus());
+        assertNotNull(unpaid.getExpiredAt());
+        verify(events).publish(eq("BOOKING_PAYMENT_EXPIRED"), any(), eq("customer"), eq("Sen"));
+    }
+
+    @Test
+    void aBookingPaidForRightBeforeTheStartStillHasTimeToBeConfirmed() {
+        Booking justStarted = visit("a", BookingStatus.AWAITING_PAYMENT, ServiceType.BOARDING,
+                Instant.now().minus(Duration.ofMinutes(5)), start);
+        justStarted.setPaymentExpiresAt(justStarted.getServiceStartAt());
+        when(repository.findAllByStatusAndPaymentExpiresAtBefore(any(), any())).thenReturn(List.of(justStarted));
+
+        service.expireOverdue();
+
+        assertEquals(BookingStatus.AWAITING_PAYMENT, justStarted.getStatus());
+        verifyNoInteractions(events);
+    }
+
+    private Booking job(BookingStatus status, Instant from, Instant to) {
+        Booking booking = visit("a", status, ServiceType.BOARDING, from, to);
+        booking.setSitterId("sitter");
+        booking.setCustomerId("customer");
+        booking.setSitterName("Sen");
+        booking.setServiceStartAt(from);
+        booking.setServiceEndAt(to);
+        when(repository.findById("a")).thenReturn(Optional.of(booking));
+        when(repository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        return booking;
+    }
+
+    @Test
+    void careCanOnlyStartShortlyBeforeTheAgreedTime() {
+        Booking tomorrow = job(BookingStatus.CONFIRMED, Instant.now().plus(Duration.ofDays(1)), start);
+        assertStatus(HttpStatus.CONFLICT, () -> service.start("sitter", "a"));
+        assertEquals(BookingStatus.CONFIRMED, tomorrow.getStatus());
+
+        Booking soon = job(BookingStatus.CONFIRMED, Instant.now().plus(Duration.ofMinutes(10)), start);
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.start("customer", "a"));
+        var started = service.start("sitter", "a");
+
+        assertEquals(BookingStatus.IN_PROGRESS, started.status());
+        assertNotNull(soon.getStartedAt());
+        assertNotNull(started.completeFrom());
+        verify(events).publish(eq("BOOKING_STARTED"), any(), eq("customer"), eq("Sen"));
+    }
+
+    @Test
+    void completingOnTheLastDaySettlesTheMoneyOnce() {
+        job(BookingStatus.IN_PROGRESS, Instant.now().minus(Duration.ofDays(1)), Instant.now().plus(Duration.ofDays(3)));
+        assertStatus(HttpStatus.CONFLICT, () -> service.complete("sitter", "a"));
+        verifyNoInteractions(payments);
+
+        Booking lastDay = job(BookingStatus.IN_PROGRESS, Instant.now().minus(Duration.ofDays(2)), Instant.now());
+        var done = service.complete("sitter", "a");
+
+        assertEquals(BookingStatus.COMPLETED, done.status());
+        assertNotNull(lastDay.getCompletedAt());
+        verify(payments).settleCompletion(any());
+        verify(events).publish(eq("BOOKING_COMPLETED"), any(), eq("customer"), eq("Sen"));
+        // Bấm lần nữa không chia tiền lần hai
+        assertStatus(HttpStatus.CONFLICT, () -> service.complete("sitter", "a"));
+    }
+
+    @Test
+    void aForgottenBookingIsClosedByTheSystem() {
+        Booking forgotten = job(BookingStatus.IN_PROGRESS, Instant.now().minus(Duration.ofDays(5)),
+                Instant.now().minus(Duration.ofDays(2)));
+        when(repository.findAllByStatusAndServiceEndAtBefore(eq(BookingStatus.IN_PROGRESS), any()))
+                .thenReturn(List.of(forgotten));
+
+        service.completeForgotten();
+
+        assertEquals(BookingStatus.COMPLETED, forgotten.getStatus());
+        verify(payments).settleCompletion(any());
+    }
+
+    @Test
+    void checkingThePaymentAgainAfterCareStartedStillReportsItAsPaid() {
+        job(BookingStatus.IN_PROGRESS, Instant.now(), start);
+
+        assertEquals(BookingStatus.IN_PROGRESS, service.markPaid("a").status());
+        verify(repository, never()).saveAndFlush(any());
     }
 
     private static void assertStatus(HttpStatus expected, Runnable action) {

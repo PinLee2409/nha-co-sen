@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import RequireUser from "@/components/auth/RequireUser";
 import { button } from "@/components/ui/button";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
 import { listNotifications, markAllRead, markRead } from "@/lib/api/notification";
 import { formatDateTime } from "@/lib/booking";
+import { useLoad } from "@/lib/useLoad";
 
 export default function NotificationList() {
   return (
@@ -15,47 +16,23 @@ export default function NotificationList() {
 }
 
 function Inbox({ token }) {
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
-  const key = `${token}:${attempt}`;
-
-  useEffect(() => {
-    let ignore = false;
-    listNotifications(token)
-      .then((list) => !ignore && setData({ key, list }))
-      .catch((error) => !ignore && setData({ key, error: error.message }));
-    return () => {
-      ignore = true;
-    };
-  }, [token, key]);
+  const load = useCallback(() => listNotifications(token), [token]);
+  const { loading, data: list, error, reload, setData } = useLoad(load);
 
   const read = (id) => {
-    setData((current) => ({ ...current, list: current.list.map((item) => (item.id === id ? { ...item, read: true } : item)) }));
+    setData((items) => items.map((item) => (item.id === id ? { ...item, read: true } : item)));
     markRead(token, id).catch(() => {});
   };
   const readAll = () => {
-    setData((current) => ({ ...current, list: current.list.map((item) => ({ ...item, read: true })) }));
+    setData((items) => items.map((item) => ({ ...item, read: true })));
     markAllRead(token).catch(() => {});
   };
 
-  if (data?.key !== key) return <PawLoader label="Đang tải thông báo…" />;
-  if (data.error) {
-    return (
-      <EmptyState
-        title="Chưa tải được thông báo"
-        action={
-          <button type="button" onClick={() => setAttempt((value) => value + 1)} className={button("pink")}>
-            Thử lại
-          </button>
-        }
-      >
-        {data.error}
-      </EmptyState>
-    );
-  }
-  if (data.list.length === 0) return <EmptyState title="Chưa có thông báo nào. Khi có đơn mới, bạn sẽ thấy ở đây." />;
+  if (loading) return <PawLoader label="Đang tải thông báo…" />;
+  if (error) return <LoadError title="Chưa tải được thông báo" message={error.message} onRetry={reload} />;
+  if (list.length === 0) return <EmptyState title="Chưa có thông báo nào. Khi có đơn mới, bạn sẽ thấy ở đây." />;
 
-  const unread = data.list.some((item) => !item.read);
+  const unread = list.some((item) => !item.read);
   return (
     <>
       {unread && (
@@ -64,7 +41,7 @@ function Inbox({ token }) {
         </button>
       )}
       <ul className="mt-4 space-y-3">
-        {data.list.map((item) => (
+        {list.map((item) => (
           <li key={item.id}>
             <Link
               href="/bookings"

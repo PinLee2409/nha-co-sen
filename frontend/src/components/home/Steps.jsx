@@ -1,5 +1,5 @@
 import { Paw } from "@/components/art/Doodles";
-import { STEPS } from "@/lib/mock/home";
+import { STEPS } from "@/lib/content/home";
 import SectionTitle from "./SectionTitle";
 
 export default function Steps() {

@@ -1,57 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import RequireUser from "@/components/auth/RequireUser";
-import { button } from "@/components/ui/button";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import { LoadError, PawLoader } from "@/components/ui/States";
 import { getMySitter } from "@/lib/api/identity";
 import { KYC } from "@/lib/sitter";
+import { useLoad } from "@/lib/useLoad";
 import SitterForm from "./SitterForm";
 import SitterServices from "./SitterServices";
 
 function Sitter({ token, user }) {
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
+  // 404 là chưa đăng ký: coi như hồ sơ trống
+  const load = useCallback(
+    () =>
+      getMySitter(token).catch((error) => {
+        if (error.status === 404) return null;
+        throw error;
+      }),
+    [token],
+  );
+  const { loading, data: profile, error, reload, setData } = useLoad(load);
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    let ignore = false;
-    getMySitter(token)
-      .then((profile) => !ignore && setData({ attempt, profile }))
-      .catch((error) => {
-        if (ignore) return;
-        // 404 là chưa đăng ký
-        setData(error.status === 404 ? { attempt, profile: null } : { attempt, error: error.message });
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [token, attempt]);
+  if (loading) return <PawLoader label="Đang mở hồ sơ người chăm…" />;
+  if (error) return <LoadError title="Chưa tải được hồ sơ người chăm" message={error.message} onRetry={reload} />;
 
-  if (data?.attempt !== attempt) return <PawLoader label="Đang mở hồ sơ người chăm…" />;
-
-  if (data.error) {
-    return (
-      <EmptyState
-        title="Chưa tải được hồ sơ người chăm"
-        action={
-          <button type="button" onClick={() => setAttempt((value) => value + 1)} className={button("pink")}>
-            Thử lại
-          </button>
-        }
-      >
-        {data.error}
-      </EmptyState>
-    );
-  }
-
-  const { profile } = data;
   const status = KYC[profile?.kycStatus];
 
   function saved(next) {
     const sent = next.kycStatus === "PENDING" && profile?.kycStatus !== "PENDING";
-    setData({ attempt, profile: next });
+    setData(() => next);
     setNotice(sent ? "Đã gửi hồ sơ, bạn chờ duyệt nha." : "Đã lưu thay đổi.");
   }
 

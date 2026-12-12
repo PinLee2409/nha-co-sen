@@ -1,40 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Cat, Dog } from "@/components/art/Mascots";
 import { button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/Form";
-import { EmptyState, PawLoader } from "@/components/ui/States";
+import Modal from "@/components/ui/Modal";
+import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
 import { deletePet, getAnimalCategories, listPets } from "@/lib/api/identity";
 import { clearToken } from "@/lib/session";
+import { useLoad } from "@/lib/useLoad";
 import PetCard from "./PetCard";
 import PetForm from "./PetForm";
 
-// Gọi showModal ngay khi hộp thoại được gắn vào trang
-const openDialog = (node) => {
-  if (node && !node.open) node.showModal();
-};
-
 export default function MyPets({ token }) {
-  const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState(null);
+  // Lỗi 401 ở đây không đăng xuất: phiên còn hay hết do API /me ở ProfileView quyết định
+  const load = useCallback(() => Promise.all([listPets(token), getAnimalCategories()]).then(([pets, categories]) => ({ pets, categories })), [token]);
+  const { loading, data, error: loadError, reload, setData } = useLoad(load);
   // undefined: đóng form, null: thêm mới, object: đang sửa bé đó
   const [editing, setEditing] = useState(undefined);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    let ignore = false;
-    Promise.all([listPets(token), getAnimalCategories()])
-      .then(([pets, categories]) => !ignore && setData({ attempt, pets, categories }))
-      // Không đăng xuất ở đây: phiên còn hay hết do API /me ở ProfileView quyết định
-      .catch((failure) => !ignore && setData({ attempt, error: failure.message }));
-    return () => {
-      ignore = true;
-    };
-  }, [token, attempt]);
-
-  const loading = data?.attempt !== attempt;
 
   function openForm(pet) {
     setNotice("");
@@ -44,7 +29,7 @@ export default function MyPets({ token }) {
 
   function saved(pet) {
     const isNew = !data.pets.some((item) => item.id === pet.id);
-    setData({ ...data, pets: isNew ? [...data.pets, pet] : data.pets.map((item) => (item.id === pet.id ? pet : item)) });
+    setData((current) => ({ ...current, pets: isNew ? [...current.pets, pet] : current.pets.map((item) => (item.id === pet.id ? pet : item)) }));
     setNotice(isNew ? `Đã thêm bé ${pet.name}.` : `Đã lưu hồ sơ bé ${pet.name}.`);
     setEditing(undefined);
   }
@@ -66,7 +51,7 @@ export default function MyPets({ token }) {
     <section className="mt-8 rounded-[28px] border-2 border-cocoa/15 bg-white p-6 shadow-soft sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-extrabold">Bé của tôi</h2>
-        {!loading && data.pets?.length > 0 && (
+        {data?.pets.length > 0 && (
           <button type="button" onClick={() => openForm(null)} className={button("pink", "sm")}>
             Thêm bé
           </button>
@@ -84,17 +69,8 @@ export default function MyPets({ token }) {
 
       {loading ? (
         <PawLoader label="Đang gọi các bé…" />
-      ) : data.error ? (
-        <EmptyState
-          title="Chưa tải được danh sách bé"
-          action={
-            <button type="button" onClick={() => setAttempt((value) => value + 1)} className={button("pink")}>
-              Thử lại
-            </button>
-          }
-        >
-          {data.error}
-        </EmptyState>
+      ) : loadError ? (
+        <LoadError title="Chưa tải được danh sách bé" message={loadError.message} onRetry={reload} />
       ) : data.pets.length === 0 ? (
         <EmptyState
           title="Chưa có bé nào"
@@ -123,18 +99,9 @@ export default function MyPets({ token }) {
       )}
 
       {editing !== undefined && (
-        <dialog
-          key={editing?.id ?? "new"}
-          ref={openDialog}
-          onClose={() => setEditing(undefined)}
-          aria-labelledby="pet-form-title"
-          className="m-auto max-h-[90dvh] w-[min(94vw,36rem)] overflow-y-auto rounded-[28px] border-2 border-cocoa bg-cream p-6 text-cocoa backdrop:bg-cocoa/50"
-        >
-          <h2 id="pet-form-title" className="mb-4 text-3xl font-extrabold">
-            {editing ? `Sửa hồ sơ ${editing.name}` : "Thêm bé mới"}
-          </h2>
+        <Modal key={editing?.id ?? "new"} title={editing ? `Sửa hồ sơ ${editing.name}` : "Thêm bé mới"} onClose={() => setEditing(undefined)}>
           <PetForm pet={editing} categories={data.categories} token={token} onSaved={saved} onCancel={() => setEditing(undefined)} />
-        </dialog>
+        </Modal>
       )}
     </section>
   );

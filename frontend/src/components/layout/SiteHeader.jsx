@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import Icon from "@/components/ui/Icon";
 import { button } from "@/components/ui/button";
-import { NAV } from "@/lib/mock/home";
+import { NAV } from "@/lib/content/home";
 import { useToken } from "@/lib/session";
 import Logo from "./Logo";
 import NotificationBell from "./NotificationBell";
