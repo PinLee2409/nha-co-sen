@@ -5,7 +5,7 @@ import { useCallback } from "react";
 import RequireUser from "@/components/auth/RequireUser";
 import { button } from "@/components/ui/button";
 import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
-import { listJobs, listMyBookings } from "@/lib/api/booking";
+import { listJobs, listMyBookings, listMyReviews } from "@/lib/api/booking";
 import { listMyRefunds } from "@/lib/api/payment";
 import { useLoad } from "@/lib/useLoad";
 import BookingCard from "./BookingCard";
@@ -40,7 +40,9 @@ function Section({ title, token, load, forSitter = false, withRefunds = false, e
   const loadSection = useCallback(() => {
     // Khoản hoàn tiền chỉ là phần thêm: lỗi thì vẫn hiện danh sách đơn
     const refunds = withRefunds ? listMyRefunds(token).catch(() => []) : Promise.resolve([]);
-    return Promise.all([load(token), refunds]).then(([list, refundList]) => ({ list, refunds: refundList }));
+    // Không lấy được đánh giá thì review để trống (undefined): ẩn phần đánh giá thay vì mời đánh giá lại
+    const reviews = listMyReviews(token).catch(() => null);
+    return Promise.all([load(token), refunds, reviews]).then(([list, refundList, reviewList]) => ({ list, refunds: refundList, reviews: reviewList }));
   }, [token, load, withRefunds]);
   const { loading, data, error, reload, setData } = useLoad(loadSection);
 
@@ -55,6 +57,9 @@ function Section({ title, token, load, forSitter = false, withRefunds = false, e
   };
   const replaceRefund = (refund) =>
     setData((current) => ({ ...current, refunds: current.refunds.map((item) => (item.id === refund.id ? refund : item)) }));
+
+  const addReview = (review) =>
+    setData((current) => ({ ...current, reviews: [...current.reviews.filter((item) => item.bookingId !== review.bookingId), review] }));
 
   let body;
   if (loading) body = <PawLoader label="Đang tải lịch…" />;
@@ -72,6 +77,8 @@ function Section({ title, token, load, forSitter = false, withRefunds = false, e
               onChange={replace}
               refund={data.refunds.find((item) => item.bookingId === booking.id)}
               onRefundChange={replaceRefund}
+              review={data.reviews ? (data.reviews.find((item) => item.bookingId === booking.id) ?? null) : undefined}
+              onReviewChange={addReview}
             />
           </li>
         ))}

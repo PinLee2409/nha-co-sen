@@ -6,6 +6,7 @@ import { button } from "@/components/ui/button";
 import { EmptyState, LoadError, PawLoader } from "@/components/ui/States";
 import { getAnimalCategories, listSitters } from "@/lib/api/identity";
 import { formatMoney, formatPlace, SERVICES } from "@/lib/sitter";
+import { RatingSummary } from "@/components/ui/Stars";
 import { useLoad } from "@/lib/useLoad";
 import Initial from "./Initial";
 
@@ -39,7 +40,8 @@ function SitterCard({ sitter, services }) {
           <p className="text-sm font-bold text-cocoa/65">{formatPlace(sitter) || "Chưa ghi khu vực"}</p>
         </div>
       </div>
-      <p className="mt-3 text-sm font-bold">{sitter.experienceYears} năm chăm thú cưng</p>
+      <RatingSummary rating={sitter.rating} count={sitter.ratingCount} className="mt-3" />
+      <p className="mt-1 text-sm font-bold">{sitter.experienceYears} năm chăm thú cưng</p>
       {sitter.bio && <p className="mt-1 line-clamp-3 text-sm break-words text-cocoa/75">{sitter.bio}</p>}
       <ul className="mt-3 flex flex-wrap gap-2">
         {types.map((type) => (

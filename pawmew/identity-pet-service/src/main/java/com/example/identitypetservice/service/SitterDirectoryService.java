@@ -48,6 +48,7 @@ public class SitterDirectoryService {
         return new PublicSitterResponse(profile.getUserId(), profile.getUser().getFullName(),
                 profile.getBio(), profile.getCertifications(),
                 profile.getExperienceYears(), profile.getProvince(), profile.getDistrict(),
+                profile.getRating(), profile.getRatingCount(),
                 services.stream()
                         .sorted(Comparator.comparing(SitterService::getServiceType)
                                 .thenComparing(service -> service.getAnimalCategory().getName()))

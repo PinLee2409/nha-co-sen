@@ -21,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Objects;
@@ -56,6 +58,19 @@ public class SitterProfileService {
             user.setRole(UserRole.PET_SITTER);
         }
         return sitterProfileMapper.toPrivateResponse(sitterProfileRepository.saveAndFlush(profile));
+    }
+
+    // booking-service gửi tổng sao và số đánh giá đang hiển thị, ở đây chỉ chia trung bình
+    @Transactional
+    public void updateRating(UUID userId, long ratingSum, int ratingCount) {
+        if (ratingCount < 0 || ratingSum < ratingCount || ratingSum > 5L * ratingCount) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tổng điểm không khớp số đánh giá");
+        }
+        SitterProfile profile = findProfile(userId);
+        profile.setRatingSum(ratingSum);
+        profile.setRatingCount(ratingCount);
+        profile.setRating(ratingCount == 0 ? BigDecimal.ZERO
+                : BigDecimal.valueOf(ratingSum).divide(BigDecimal.valueOf(ratingCount), 2, RoundingMode.HALF_UP));
     }
 
     // Xem tất cả

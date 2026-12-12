@@ -1,50 +1,52 @@
 package com.example.bookingservice.controller;
 
-import com.example.bookingservice.dto.request.review.ReviewCreationRequest;
-import com.example.bookingservice.dto.request.review.UpdateReviewCustomerRequest;
-import com.example.bookingservice.dto.request.review.UpdateReviewReplyRequest;
-import com.example.bookingservice.model.Review;
+import com.example.bookingservice.dto.request.ReviewReplyRequest;
+import com.example.bookingservice.dto.request.ReviewRequest;
+import com.example.bookingservice.dto.response.ReviewResponse;
 import com.example.bookingservice.service.ReviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("api/reviews")
+@RequestMapping("/api/reviews")
 @RequiredArgsConstructor
 public class ReviewController {
-    private final ReviewService reviewService;
 
-    @PostMapping
-    Review createReview(@RequestBody @Valid ReviewCreationRequest request){
-        return reviewService.createReviewRequest(request);
+    private final ReviewService service;
+
+    @GetMapping("/mine")
+    public List<ReviewResponse> mine(@AuthenticationPrincipal Jwt jwt) {
+        return service.mine(jwt.getSubject());
     }
 
-    @GetMapping
-    List <Review> getAllReview(){
-        return reviewService.getAllReview();
+    // Công khai: khách xem trước khi đặt lịch
+    @GetMapping("/sitters/{sitterId}")
+    public List<ReviewResponse> ofSitter(@PathVariable String sitterId) {
+        return service.ofSitter(sitterId);
     }
 
-    @GetMapping("/{reviewId}")
-    Review getReviewById(@PathVariable String reviewId){
-        return reviewService.getReviewById(reviewId);
+    @PostMapping("/bookings/{bookingId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReviewResponse create(@AuthenticationPrincipal Jwt jwt, @PathVariable String bookingId,
+                                 @Valid @RequestBody ReviewRequest request) {
+        return service.create(jwt.getSubject(), bookingId, request);
     }
 
-    @PutMapping("/{reviewId}")
-    Review updateReviewByCustomer(@PathVariable String reviewId,@RequestBody UpdateReviewCustomerRequest request){
-        return reviewService.updateReviewCustomer(reviewId,request);
-    }
-
-    @PutMapping("/{reviewId}/reply")
-    Review updateReviewBySitter(@PathVariable String reviewId,@RequestBody UpdateReviewReplyRequest request){
-        return reviewService.updateReviewReply(reviewId,request);
-    }
-
-    @DeleteMapping("/{reviewId}")
-    String deleteReview(@PathVariable String reviewId){
-        reviewService.deleteReview(reviewId);
-        return "Da xoa danh gia thanh cong!";
+    @PostMapping("/bookings/{bookingId}/reply")
+    public ReviewResponse reply(@AuthenticationPrincipal Jwt jwt, @PathVariable String bookingId,
+                                @Valid @RequestBody ReviewReplyRequest request) {
+        return service.reply(jwt.getSubject(), bookingId, request.reply());
     }
 }

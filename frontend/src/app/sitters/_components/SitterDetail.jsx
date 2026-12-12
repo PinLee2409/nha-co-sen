@@ -9,6 +9,7 @@ import { getSitter } from "@/lib/api/identity";
 import { formatMoney, formatPlace, SERVICES } from "@/lib/sitter";
 import { useLoad } from "@/lib/useLoad";
 import Initial from "./Initial";
+import SitterReviews from "./SitterReviews";
 
 const BACK = (
   <Link href="/sitters" className="font-extrabold underline underline-offset-4">
@@ -93,6 +94,8 @@ export default function SitterDetail() {
           })}
         </ul>
       </section>
+
+      <SitterReviews sitterId={sitter.id} rating={sitter.rating} count={sitter.ratingCount} />
     </>
   );
 }

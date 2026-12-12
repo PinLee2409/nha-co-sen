@@ -21,3 +21,20 @@ export const actAsAdmin = (token, id, action, body) =>
   apiFetch(`${BASE}/admin/${id}/${action}`, { method: "POST", body, token });
 
 export const actOnBooking = (token, id, action, body) => apiFetch(`${BASE}/${id}/${action}`, { method: "POST", body, token });
+
+// Đánh giá: nằm cùng booking-service nhưng ở đường /reviews
+export const listAdminReviews = (token, hidden) => apiFetch(`/reviews/admin?hidden=${hidden}`, { token });
+
+// action: hide (kèm { reason }) hoặc unhide
+export const actOnReview = (token, id, action, body) =>
+  apiFetch(`/reviews/admin/${id}/${action}`, { method: "POST", body, token });
+
+export const listMyReviews = (token) => apiFetch("/reviews/mine", { token });
+
+export const listSitterReviews = (sitterId) => apiFetch(`/reviews/sitters/${sitterId}`);
+
+export const createReview = (token, bookingId, payload) =>
+  apiFetch(`/reviews/bookings/${bookingId}`, { method: "POST", body: payload, token });
+
+export const replyReview = (token, bookingId, reply) =>
+  apiFetch(`/reviews/bookings/${bookingId}/reply`, { method: "POST", body: { reply }, token });

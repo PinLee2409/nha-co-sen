@@ -17,6 +17,7 @@ export const SECTIONS = [
     items: [
       { href: "/admin/bookings", label: "Đơn đặt lịch", icon: "calendar", count: (counts) => counts.bookings },
       { href: "/admin/sitters", label: "Người chăm", icon: "shield", count: (counts) => counts.sitters },
+      { href: "/admin/reviews", label: "Đánh giá", icon: "star" },
     ],
   },
   {

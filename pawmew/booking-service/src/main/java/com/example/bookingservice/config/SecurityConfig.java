@@ -4,6 +4,7 @@ import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -31,10 +32,9 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         // Tự kiểm tra khoá nội bộ trong controller; gateway không chuyển đường này ra ngoài
                         .requestMatchers("/internal/**").permitAll()
-                        // Khoá tạm API đánh giá: chưa kiểm tra ai được sửa, xoá, và trả cả đơn (tên, số điện thoại khách).
-                        // Mở lại khi đã phân quyền và trả DTO thay vì entity.
-                        .requestMatchers("/api/reviews", "/api/reviews/**").denyAll()
-                        .requestMatchers("/api/bookings/admin", "/api/bookings/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/reviews/sitters/*").permitAll()
+                        .requestMatchers("/api/bookings/admin", "/api/bookings/admin/**",
+                                "/api/reviews/admin", "/api/reviews/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/bookings/jobs", "/api/bookings/*/accept", "/api/bookings/*/reject")
                         .hasRole("PET_SITTER")
                         .anyRequest().authenticated())

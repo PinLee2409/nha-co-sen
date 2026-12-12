@@ -9,10 +9,11 @@ import { BOOKING_STATUS, formatBank, formatDate, formatDateTime, hasBank } from 
 import { formatMoney, SERVICES } from "@/lib/sitter";
 import BankFields, { EMPTY_BANK } from "@/components/ui/BankFields";
 import RefundNote from "./RefundNote";
+import ReviewBlock from "./ReviewBlock";
 
 const VACCINES = { UNKNOWN: "Chưa rõ tiêm phòng", PARTIAL: "Tiêm chưa đủ", UP_TO_DATE: "Đã tiêm đủ" };
 
-export default function BookingCard({ booking, token, forSitter, onChange, refund, onRefundChange }) {
+export default function BookingCard({ booking, token, forSitter, onChange, refund, onRefundChange, review, onReviewChange }) {
   const [asking, setAsking] = useState(false);
   // Hoàn thành là chốt tiền công, nên hỏi lại một lần
   const [finishing, setFinishing] = useState(false);
@@ -140,6 +141,9 @@ export default function BookingCard({ booking, token, forSitter, onChange, refun
       </p>
       {pending && <p className="text-sm text-cocoa/65">Hạn trả lời: {formatDateTime(booking.sitterResponseDeadline)}</p>}
       {refund && !forSitter && <RefundNote key={refund.id + refund.status} refund={refund} token={token} onChange={onRefundChange} />}
+      {booking.status === "COMPLETED" && review !== undefined && (
+        <ReviewBlock bookingId={booking.id} token={token} forSitter={forSitter} review={review} onChange={onReviewChange} />
+      )}
       {awaitingPayment && (
         <p className="text-sm text-cocoa/65">
           {forSitter ? "Chờ khách thanh toán để xác nhận lịch." : "Thanh toán qua VNPay để xác nhận lịch."}

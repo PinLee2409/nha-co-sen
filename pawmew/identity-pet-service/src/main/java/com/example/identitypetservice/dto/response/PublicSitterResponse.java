@@ -15,6 +15,8 @@ public record PublicSitterResponse(
         Integer experienceYears,
         String province,
         String district,
+        BigDecimal rating,
+        Integer ratingCount,
         List<Service> services) {
 
     public record Service(
