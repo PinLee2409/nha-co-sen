@@ -27,9 +27,10 @@ export default function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-2 whitespace-nowrap">
-          <Link href={account.href} className="hidden items-center gap-1.5 rounded-full px-2 py-2 font-extrabold hover:bg-lilac sm:flex xl:px-3">
+          <Link href={account.href} title={account.label} className="hidden items-center gap-1.5 rounded-full px-2 py-2 font-extrabold hover:bg-lilac sm:flex xl:px-3">
             <Icon name="user" />
-            {account.label}
+            {/* Đã đăng nhập thì có thêm chuông và lịch: ở khoảng lg chỉ còn icon để thanh menu không tràn */}
+            <span className={token ? "lg:sr-only xl:not-sr-only" : ""}>{account.label}</span>
           </Link>
           {token && <NotificationBell token={token} />}
           {token && (

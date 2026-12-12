@@ -5,9 +5,10 @@ import { button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/Form";
 import { actOnBooking } from "@/lib/api/booking";
 import { getCancelQuote, startPayment } from "@/lib/api/payment";
-import { BOOKING_STATUS, formatBank, formatDate, formatDateTime, hasBank } from "@/lib/booking";
+import { BOOKING_STATUS, formatBank, formatDate, formatDateTime, hasBank, zaloLink } from "@/lib/booking";
 import { formatMoney, SERVICES } from "@/lib/sitter";
 import BankFields, { EMPTY_BANK } from "@/components/ui/BankFields";
+import CareLog from "./CareLog";
 import RefundNote from "./RefundNote";
 import ReviewBlock from "./ReviewBlock";
 
@@ -101,10 +102,13 @@ export default function BookingCard({ booking, token, forSitter, onChange, refun
         {forSitter ? "Khách" : "Người chăm"}: {otherName}
       </h3>
       {otherPhone && (
-        <p className="font-bold">
-          Số điện thoại:{" "}
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-2 font-bold">
+          Số điện thoại:
           <a href={`tel:${otherPhone}`} className="underline underline-offset-4">
             {otherPhone}
+          </a>
+          <a href={zaloLink(otherPhone)} target="_blank" rel="noreferrer" className={button("mint", "sm")}>
+            Nhắn Zalo
           </a>
         </p>
       )}
@@ -141,6 +145,9 @@ export default function BookingCard({ booking, token, forSitter, onChange, refun
       </p>
       {pending && <p className="text-sm text-cocoa/65">Hạn trả lời: {formatDateTime(booking.sitterResponseDeadline)}</p>}
       {refund && !forSitter && <RefundNote key={refund.id + refund.status} refund={refund} token={token} onChange={onRefundChange} />}
+      {(booking.status === "IN_PROGRESS" || booking.status === "COMPLETED") && (
+        <CareLog key={booking.status} bookingId={booking.id} token={token} forSitter={forSitter} live={booking.status === "IN_PROGRESS"} />
+      )}
       {booking.status === "COMPLETED" && review !== undefined && (
         <ReviewBlock bookingId={booking.id} token={token} forSitter={forSitter} review={review} onChange={onReviewChange} />
       )}

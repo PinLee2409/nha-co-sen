@@ -9,6 +9,20 @@ export const BOOKING_STATUS = {
   CANCELLED: { label: "Đã huỷ", color: "bg-white" },
 };
 
+export const CARE_ACTIVITY = {
+  CHECK_IN: "Nhận bé",
+  FEED: "Cho ăn",
+  WALK: "Đi dạo",
+  PLAY: "Vui chơi",
+  MEDICATION: "Uống thuốc",
+  HEALTH_NOTE: "Sức khoẻ",
+  INCIDENT: "Sự cố",
+  CHECK_OUT: "Trả bé",
+};
+
+// Mở khung chat Zalo theo số điện thoại
+export const zaloLink = (phone) => `https://zalo.me/${phone.replace(/\D/g, "")}`;
+
 // Dịch vụ diễn ra ở Việt Nam nên ngày giờ luôn hiểu theo giờ Việt Nam
 export const toInstant = (date, time) => new Date(`${date}T${time}:00+07:00`).toISOString();
 

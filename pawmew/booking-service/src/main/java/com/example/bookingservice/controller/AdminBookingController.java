@@ -2,8 +2,10 @@ package com.example.bookingservice.controller;
 
 import com.example.bookingservice.dto.response.AdminBooking;
 import com.example.bookingservice.dto.response.BookingSummary;
+import com.example.bookingservice.dto.response.CareLogResponse;
 import com.example.bookingservice.service.AdminBookingService;
 import com.example.bookingservice.service.AdminBookingService.View;
+import com.example.bookingservice.service.CareLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,6 +19,7 @@ import java.util.Map;
 public class AdminBookingController {
 
     private final AdminBookingService service;
+    private final CareLogService careLogs;
 
     @GetMapping
     public List<AdminBooking> list(@RequestParam(defaultValue = "ATTENTION") View view) {
@@ -26,6 +29,11 @@ public class AdminBookingController {
     @GetMapping("/summary")
     public BookingSummary summary() {
         return service.summary();
+    }
+
+    @GetMapping("/{id}/care-logs")
+    public List<CareLogResponse> careLogs(@PathVariable String id) {
+        return careLogs.listForAdmin(id);
     }
 
     @PostMapping("/{id}/cancel")

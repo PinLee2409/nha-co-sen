@@ -3,6 +3,7 @@ import { formatDateTime } from "@/lib/booking";
 import { formatMoney, SERVICES } from "@/lib/sitter";
 import Dialog from "../../../_components/Dialog";
 import { adminButton, BookingBadge, Info } from "../../../_components/ui";
+import DrawerCareLog from "./DrawerCareLog";
 
 function Contact({ role, name, phone }) {
   return (
@@ -60,6 +61,7 @@ export default function BookingDrawer({ booking, onAction, onClose }) {
         <Contact role="Khách" name={booking.customerName} phone={booking.customerPhone} />
         <Contact role="Người chăm" name={booking.sitterName} phone={booking.sitterPhone} />
       </div>
+      <DrawerCareLog bookingId={booking.id} />
     </Dialog>
   );
 }

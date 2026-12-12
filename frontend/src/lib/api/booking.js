@@ -22,6 +22,13 @@ export const actAsAdmin = (token, id, action, body) =>
 
 export const actOnBooking = (token, id, action, body) => apiFetch(`${BASE}/${id}/${action}`, { method: "POST", body, token });
 
+// Nhật ký chăm bé của một đơn
+export const listCareLogs = (token, id) => apiFetch(`${BASE}/${id}/care-logs`, { token });
+
+export const addCareLog = (token, id, payload) => apiFetch(`${BASE}/${id}/care-logs`, { method: "POST", body: payload, token });
+
+export const listAdminCareLogs = (token, id) => apiFetch(`${BASE}/admin/${id}/care-logs`, { token });
+
 // Đánh giá: nằm cùng booking-service nhưng ở đường /reviews
 export const listAdminReviews = (token, hidden) => apiFetch(`/reviews/admin?hidden=${hidden}`, { token });
 
