@@ -93,6 +93,20 @@ class NotificationServiceTests {
         assertEquals("390.000 đ tiền công của 2 đơn đã được chuyển khoản cho bạn. Mã chuyển khoản: FT123.", text[1]);
     }
 
+    @Test
+    void everyAdminActionHasItsOwnMessage() {
+        for (String type : new String[]{"BOOKING_ADMIN_CANCELLED", "BOOKING_ADMIN_REFUNDED",
+                "BOOKING_ADMIN_CANCELLED_SITTER", "BOOKING_ADMIN_COMPLETED_SITTER"}) {
+            var text = NotificationService.text(new com.example.notificationservice.event.BookingEvent(type,
+                    UUID.randomUUID().toString(), "PM-ABC", UUID.randomUUID().toString(), "An", null));
+
+            assertNotNull(text, type);
+            assertTrue(text[0].contains("PM-ABC"), type);
+            // Cột type trong database dài 40 ký tự
+            assertTrue(type.length() <= 40, type);
+        }
+    }
+
     private RefundEvent refunded() {
         return new RefundEvent("REFUND_COMPLETED", UUID.randomUUID().toString(), UUID.randomUUID().toString(),
                 "PM-ABC12345", UUID.randomUUID().toString(), 150_000, "FT123");

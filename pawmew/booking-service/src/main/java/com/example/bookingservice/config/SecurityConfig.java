@@ -34,6 +34,7 @@ public class SecurityConfig {
                         // Khoá tạm API đánh giá: chưa kiểm tra ai được sửa, xoá, và trả cả đơn (tên, số điện thoại khách).
                         // Mở lại khi đã phân quyền và trả DTO thay vì entity.
                         .requestMatchers("/api/reviews", "/api/reviews/**").denyAll()
+                        .requestMatchers("/api/bookings/admin", "/api/bookings/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/bookings/jobs", "/api/bookings/*/accept", "/api/bookings/*/reject")
                         .hasRole("PET_SITTER")
                         .anyRequest().authenticated())

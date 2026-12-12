@@ -70,6 +70,22 @@ class RefundServiceTests {
     }
 
     @Test
+    void anAdminCancellationRefundsEverythingWithoutAPenalty() {
+        booking(Instant.now().minus(Duration.ofHours(1)));
+        var tx = paid();
+
+        var result = service.settleCancellation(bookingId.toString(), Actor.ADMIN, "VCB - 0123 - AN");
+
+        assertEquals(300_000, result.refund());
+        assertEquals(0, tx.getSitterEarning());
+        assertEquals(0, tx.getSitterPenaltyAmount());
+        assertEquals(PayoutStatus.NONE, tx.getPayoutStatus());
+        var saved = ArgumentCaptor.forClass(Refund.class);
+        verify(refunds).save(saved.capture());
+        assertNull(saved.getValue().getRefundBankInfo());
+    }
+
+    @Test
     void cancellingLateSplitsTheMoneyAndQueuesTheRefund() {
         booking(Instant.now().minus(Duration.ofHours(1)));
         var tx = paid();

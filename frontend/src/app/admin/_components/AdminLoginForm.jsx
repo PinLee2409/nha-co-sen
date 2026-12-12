@@ -3,40 +3,32 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import Field, { PasswordField } from "@/components/ui/Field";
-import { FormError, SubmitButton } from "@/components/ui/Form";
+import { FormError } from "@/components/ui/Form";
 import { adminLogin } from "@/lib/api/identity";
 import { adminSession } from "@/lib/session";
+import { adminButton, INPUT } from "./ui";
 
 const EMPTY = { email: "", password: "" };
 
 export default function AdminLoginForm() {
   const router = useRouter();
   const [values, setValues] = useState(EMPTY);
-  const [errors, setErrors] = useState({});
+  const [show, setShow] = useState(false);
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  function change(event) {
-    const { name, value } = event.target;
-    setValues((current) => ({ ...current, [name]: value }));
-    setErrors((current) => ({ ...current, [name]: undefined }));
-  }
+  const change = (event) => setValues((current) => ({ ...current, [event.target.name]: event.target.value }));
 
   async function submit(event) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const found = {};
-    if (!values.email.trim()) found.email = "Nhập email quản trị.";
-    if (!values.password) found.password = "Nhập mật khẩu.";
-    setErrors(found);
-    setFormError("");
-    const firstInvalid = Object.keys(found)[0];
-    if (firstInvalid) {
-      form.elements[firstInvalid].focus();
+    const missing = !values.email.trim() ? "email" : !values.password ? "password" : null;
+    if (missing) {
+      setFormError(missing === "email" ? "Nhập email quản trị." : "Nhập mật khẩu.");
+      event.currentTarget.elements[missing].focus();
       return;
     }
 
+    setFormError("");
     setBusy(true);
     try {
       const { accessToken } = await adminLogin({ email: values.email.trim(), password: values.password });
@@ -52,18 +44,33 @@ export default function AdminLoginForm() {
 
   return (
     <>
-      <h1 className="mt-6 text-3xl font-extrabold">Đăng nhập quản trị</h1>
-      <p className="mt-1 text-cocoa/75">Dành cho người vận hành PawMew.</p>
+      <h1 className="text-lg font-extrabold">Đăng nhập quản trị</h1>
+      <p className="text-stone-500">Dành cho người vận hành PawMew.</p>
 
-      <form onSubmit={submit} noValidate className="mt-6 space-y-4">
-        <Field label="Email" name="email" type="email" autoComplete="username" maxLength={255} value={values.email} error={errors.email} onChange={change} />
-        <PasswordField autoComplete="current-password" value={values.password} error={errors.password} onChange={change} />
+      <form onSubmit={submit} noValidate className="mt-5 space-y-4">
+        <label className="block">
+          <span className="mb-1 block font-bold">Email</span>
+          <input name="email" type="email" autoComplete="username" maxLength={255} value={values.email} onChange={change} className={INPUT} />
+        </label>
+        <div>
+          <label htmlFor="admin-password" className="mb-1 block font-bold">
+            Mật khẩu
+          </label>
+          <div className="flex gap-2">
+            <input id="admin-password" name="password" type={show ? "text" : "password"} autoComplete="current-password" value={values.password} onChange={change} className={INPUT} />
+            <button type="button" onClick={() => setShow(!show)} aria-pressed={show} className={adminButton()}>
+              {show ? "Ẩn" : "Hiện"}
+            </button>
+          </div>
+        </div>
         <FormError message={formError} />
-        <SubmitButton busy={busy}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</SubmitButton>
+        <button type="submit" disabled={busy} className={`${adminButton("primary")} w-full`}>
+          {busy ? "Đang đăng nhập…" : "Đăng nhập"}
+        </button>
       </form>
 
-      <p className="mt-6 text-center text-sm">
-        <Link href="/" className="font-extrabold underline underline-offset-4">
+      <p className="mt-4 text-center">
+        <Link href="/" className="text-stone-500 underline underline-offset-4 hover:text-stone-900">
           Về trang chủ
         </Link>
       </p>

@@ -11,4 +11,13 @@ export const listJobs = (token) => apiFetch(`${BASE}/jobs`, { token });
 
 // action: accept, reject, cancel, start, complete
 // body không bắt buộc, ví dụ { refundBankInfo } khi khách huỷ đơn đã thanh toán
+// Quản trị: view là ATTENTION (cần xử lý), OPEN (đang mở) hoặc CLOSED (đã đóng)
+export const listAdminBookings = (token, view) => apiFetch(`${BASE}/admin?view=${view}`, { token });
+
+export const getAdminBookingSummary = (token) => apiFetch(`${BASE}/admin/summary`, { token });
+
+// action: cancel (kèm { reason }) hoặc complete
+export const actAsAdmin = (token, id, action, body) =>
+  apiFetch(`${BASE}/admin/${id}/${action}`, { method: "POST", body, token });
+
 export const actOnBooking = (token, id, action, body) => apiFetch(`${BASE}/${id}/${action}`, { method: "POST", body, token });

@@ -33,7 +33,7 @@ public class InternalPaymentController {
         service.settleCompletion(bookingId);
     }
 
-    // Booking vừa huỷ đơn: chốt tiền hoàn cho khách. cancelledBy là CUSTOMER hoặc SITTER.
+    // Booking vừa huỷ đơn: chốt tiền hoàn cho khách. cancelledBy là CUSTOMER, SITTER hoặc ADMIN.
     @PostMapping("/bookings/{bookingId}/cancel")
     public CancelQuote cancel(@PathVariable String bookingId, @RequestBody Map<String, String> body,
                               @RequestHeader(value = "X-Internal-Key", required = false) String key) {
@@ -42,7 +42,7 @@ public class InternalPaymentController {
         try {
             by = Actor.valueOf(String.valueOf(body.get("cancelledBy")));
         } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cancelledBy phải là CUSTOMER hoặc SITTER");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cancelledBy phải là CUSTOMER, SITTER hoặc ADMIN");
         }
         return service.settleCancellation(bookingId, by, body.get("refundBankInfo"));
     }

@@ -40,7 +40,7 @@ public class PaymentClient {
         }
     }
 
-    /** cancelledBy: CUSTOMER hoặc SITTER. Lỗi thì ném 503 để việc huỷ đơn được hoàn tác, không để lệch tiền. */
+    /** cancelledBy: CUSTOMER, SITTER hoặc ADMIN. Lỗi thì ném 503 để việc huỷ đơn được hoàn tác, không để lệch tiền. */
     public void settleCancellation(String bookingId, String cancelledBy, String refundBankInfo) {
         Map<String, String> body = new HashMap<>();
         body.put("cancelledBy", cancelledBy);

@@ -162,6 +162,15 @@ public class NotificationService {
                     "Đơn " + code + " đang được chăm."};
             case "BOOKING_COMPLETED" -> new String[]{"Đơn " + code + " đã hoàn thành",
                     "Đơn " + code + " với " + who + " đã chăm xong. Cảm ơn bạn đã dùng PawMew."};
+            case "BOOKING_ADMIN_CANCELLED" -> new String[]{"PawMew đã huỷ đơn " + code,
+                    "Đơn " + code + " với " + who + time + " đã được huỷ. Bạn có thể đặt lịch mới."};
+            case "BOOKING_ADMIN_REFUNDED" -> new String[]{"PawMew đã huỷ đơn " + code,
+                    "Đơn " + code + " với " + who + time + " đã được huỷ và bạn được hoàn đủ tiền. "
+                            + "Vào Lịch của tôi để nhập tài khoản nhận tiền nha."};
+            case "BOOKING_ADMIN_CANCELLED_SITTER" -> new String[]{"PawMew đã huỷ đơn " + code,
+                    "Đơn " + code + " của khách " + who + time + " đã được huỷ. Bạn không cần thực hiện đơn này."};
+            case "BOOKING_ADMIN_COMPLETED_SITTER" -> new String[]{"PawMew đã đóng đơn " + code + " là hoàn thành",
+                    "Đơn " + code + " của khách " + who + " được ghi nhận đã chăm xong, tiền công đã vào mục Tiền công."};
             default -> null;
         };
     }

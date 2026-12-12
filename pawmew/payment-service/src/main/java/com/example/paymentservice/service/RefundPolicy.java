@@ -11,6 +11,7 @@ import java.time.Instant;
  * Khách huỷ: trước hạn huỷ miễn phí (24 giờ trước giờ bắt đầu) được hoàn 100%.
  *            Sau hạn đó: người chăm 40%, nền tảng 10%, khách được hoàn phần còn lại (50%).
  * Người chăm huỷ: khách luôn được hoàn 100%. Huỷ sau hạn thì ghi nhận một khoản phạt (chưa trừ tiền thật).
+ * Quản trị viên huỷ: khách được hoàn 100%, không ai bị tính phạt.
  *
  * Ba phần refund + sitterEarning + platformFee luôn cộng đúng bằng số tiền khách đã trả.
  */
@@ -21,7 +22,7 @@ public final class RefundPolicy {
     public static final int SITTER_PENALTY_PERCENT = 10;
 
     public enum Actor {
-        CUSTOMER, SITTER
+        CUSTOMER, SITTER, ADMIN
     }
 
     public record Settlement(SettlementType type, long refund, long sitterEarning, long platformFee,
@@ -40,6 +41,9 @@ public final class RefundPolicy {
     public static Settlement onCancel(long amount, Actor by, Instant freeCancelUntil, Instant now) {
         boolean late = freeCancelUntil != null && now.isAfter(freeCancelUntil);
         SettlementType type = late ? SettlementType.CANCEL_LATE : SettlementType.CANCEL_FREE;
+        if (by == Actor.ADMIN) {
+            return new Settlement(SettlementType.CANCEL_FREE, amount, 0, 0, 0, false);
+        }
         if (by == Actor.SITTER) {
             return new Settlement(type, amount, 0, 0, late ? amount * SITTER_PENALTY_PERCENT / 100 : 0, late);
         }

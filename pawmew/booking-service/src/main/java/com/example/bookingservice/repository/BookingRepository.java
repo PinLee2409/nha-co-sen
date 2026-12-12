@@ -27,6 +27,17 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
     List<Booking> findAllByStatusAndServiceEndAtBefore(BookingStatus status, Instant time);
 
+    // Trang quản trị
+    List<Booking> findAllByStatusInOrderByServiceStartAtAsc(Collection<BookingStatus> statuses);
+
+    List<Booking> findTop100ByStatusInOrderByUpdatedAtDesc(Collection<BookingStatus> statuses);
+
+    long countByStatusIn(Collection<BookingStatus> statuses);
+
+    long countByStatusAndServiceStartAtBefore(BookingStatus status, Instant time);
+
+    long countByCreatedAtGreaterThanEqual(Instant time);
+
     // Khoá các đơn còn hiệu lực của người chăm, để hai lần nhận cùng lúc không cùng qua được bước kiểm tra trùng lịch
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from Booking b where b.sitterId = :sitterId and b.status in :statuses order by b.id")

@@ -333,7 +333,8 @@ public class BookingService {
         }
     }
 
-    private Booking finish(Booking booking) {
+    // public để AdminBookingService đóng đơn theo đúng một cách
+    public Booking finish(Booking booking) {
         booking.setStatus(BookingStatus.COMPLETED);
         booking.setCompletedAt(Instant.now());
         Booking saved = bookingRepository.saveAndFlush(booking);
@@ -444,7 +445,7 @@ public class BookingService {
 
     // Quá hạn khi người chăm không trả lời, hoặc khách không trả tiền trước giờ bắt đầu.
     // Gọi cả khi đọc đơn, để không phải chờ tới lượt chạy định kỳ.
-    private Booking expireIfLate(Booking booking) {
+    public Booking expireIfLate(Booking booking) {
         Instant now = Instant.now();
         boolean unanswered = booking.getStatus() == BookingStatus.PENDING_SITTER
                 && booking.getSitterResponseDeadline().isBefore(now);

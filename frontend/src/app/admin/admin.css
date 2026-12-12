@@ -1,0 +1,5 @@
+/* Tiêu đề trong khu quản trị dùng chữ thường của trang, không dùng chữ tròn */
+.admin :is(h1, h2, h3) { font-family: var(--font-body), sans-serif; }
+
+/* Màn lớn thì phóng đều mọi thứ để tỉ lệ giống màn 15.6" (rộng 1536px = 96rem) */
+html.admin-scale { font-size: max(100%, 100vw / 96); }

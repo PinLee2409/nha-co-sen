@@ -91,6 +91,7 @@ export default function BookingCard({ booking, token, forSitter, onChange, refun
           {status.label}
           {booking.cancelledBy === "SITTER" && " bởi người chăm"}
           {booking.cancelledBy === "CUSTOMER" && " bởi khách"}
+          {booking.cancelledBy === "ADMIN" && " bởi PawMew"}
         </span>
         <span className="text-sm font-bold text-cocoa/65">{booking.bookingCode}</span>
       </div>

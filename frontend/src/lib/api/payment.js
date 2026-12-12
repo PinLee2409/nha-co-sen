@@ -32,5 +32,7 @@ export const listPayouts = (token, status = "UNPAID") => apiFetch(`${BASE}/admin
 export const payPayout = (token, sitterId, transactionIds, transferRef) =>
   apiFetch(`${BASE}/admin/payouts/${sitterId}/pay`, { method: "POST", body: { transactionIds, transferRef }, token });
 
+export const getAdminPaymentSummary = (token) => apiFetch(`${BASE}/admin/summary`, { token });
+
 export const completeRefund = (token, refundId, transferRef) =>
   apiFetch(`${BASE}/admin/refunds/${refundId}/complete`, { method: "POST", body: { transferRef }, token });
