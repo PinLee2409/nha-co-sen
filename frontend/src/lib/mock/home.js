@@ -34,7 +34,7 @@ export const FAQS = [
   { q: "PawMew hoạt động thế nào?", a: "Người chăm gửi hồ sơ, tự chọn dịch vụ và đặt giá. PawMew duyệt hồ sơ rồi giá của họ mới hiện cho khách." },
   { q: "Người chăm có được kiểm tra không?", a: "Có. Quản trị viên xem hồ sơ trước khi duyệt, và có thể thu hồi nếu thấy không ổn." },
   { q: "Giá do ai đặt?", a: "Từng người chăm tự đặt. Trang Bảng giá hiện mức thấp nhất của những người chăm đã được duyệt." },
-  { q: "Mình đặt lịch được chưa?", a: "Được. Chọn người chăm, bấm Đặt lịch rồi chờ họ nhận trong 24 giờ. Thanh toán online đang được làm." },
+  { q: "Mình đặt lịch được chưa?", a: "Được. Chọn người chăm, bấm Đặt lịch rồi chờ họ nhận trong 24 giờ. Khi họ nhận, bạn thanh toán qua VNPay để xác nhận lịch." },
   { q: "Mình nên chuẩn bị gì cho bé?", a: "Tạo hồ sơ cho bé trong Hồ sơ của tôi: giống, cân nặng, tiêm phòng, dị ứng và thói quen." },
   { q: "Làm sao để trở thành người chăm?", a: "Tạo tài khoản, vào Hồ sơ của tôi, bấm Đăng ký làm người chăm rồi chờ duyệt." },
 ];

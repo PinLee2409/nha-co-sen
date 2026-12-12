@@ -53,8 +53,10 @@ public class BookingController {
         return bookingService.reject(jwt.getSubject(), id);
     }
 
+    // Body không bắt buộc: {"refundBankInfo": "..."} là tài khoản khách muốn nhận tiền hoàn
     @PostMapping("/{id}/cancel")
-    public BookingResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
-        return bookingService.cancel(jwt.getSubject(), id);
+    public BookingResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
+                                  @RequestBody(required = false) java.util.Map<String, String> body) {
+        return bookingService.cancel(jwt.getSubject(), id, body == null ? null : body.get("refundBankInfo"));
     }
 }

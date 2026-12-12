@@ -28,6 +28,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/.well-known/jwks.json", "/actuator/health").permitAll()
+                        // Tự kiểm tra khoá nội bộ trong controller; gateway không chuyển đường này ra ngoài
+                        .requestMatchers("/internal/**").permitAll()
                         .requestMatchers(HttpMethod.POST, API + "/auth/register", API + "/auth/login",
                                 API + "/auth/admin/login").permitAll()
 

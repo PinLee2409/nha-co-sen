@@ -1,11 +1,13 @@
 package com.example.bookingservice.service;
 
 import com.example.bookingservice.client.IdentityPetClient;
+import com.example.bookingservice.client.PaymentClient;
 import com.example.bookingservice.dto.request.BookingCreationRequest;
 import com.example.bookingservice.dto.request.BookingCreationRequest.BookingDetailRequest;
 import com.example.bookingservice.dto.request.BookingCreationRequest.BookingPetRequest;
 import com.example.bookingservice.dto.response.BookingResponse;
 import com.example.bookingservice.enums.BookingStatus;
+import com.example.bookingservice.event.BookingEventPublisher;
 import com.example.bookingservice.enums.CancelBy;
 import com.example.bookingservice.enums.ServiceLocation;
 import com.example.bookingservice.enums.ServiceType;
@@ -26,6 +28,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
@@ -42,10 +45,16 @@ public class BookingService {
     // Người chăm có 24 giờ để trả lời, nhưng không quá giờ bắt đầu
     private static final Duration RESPONSE_TIME = Duration.ofHours(24);
     private static final int MAX_NIGHTS = 60;
+    private static final Duration FREE_CANCEL_BEFORE_START = Duration.ofHours(24);
+    private static final List<BookingStatus> OPEN_STATUSES = List.of(BookingStatus.PENDING_SITTER,
+            BookingStatus.AWAITING_PAYMENT, BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS);
+    private static final DateTimeFormatter SLOT = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
 
     private final BookingRepository bookingRepository;
     private final IdentityPetClient identity;
     private final BookingMapper mapper;
+    private final BookingEventPublisher events;
+    private final PaymentClient payments;
 
     public BookingResponse create(String customerId, String authorization, BookingCreationRequest request) {
         if (customerId.equals(request.sitterId())) {
@@ -87,7 +96,9 @@ public class BookingService {
         // Để Hibernate coi đây là bản ghi mới
         booking.setVersion(null);
 
-        return mapper.toResponse(bookingRepository.save(booking), false);
+        Booking saved = bookingRepository.save(booking);
+        events.publish("BOOKING_REQUESTED", saved, saved.getSitterId(), saved.getCustomerName());
+        return mapper.toResponse(saved, false);
     }
 
     private BookingDetail toDetail(Booking booking, IdentityPetClient.Sitter sitter,
@@ -209,7 +220,10 @@ public class BookingService {
         }
         IdentityPetClient.MySitter profile = identity.mySitter(authorization);
 
+        // Khoá đơn của người chăm trước khi đọc đơn này, để dữ liệu đọc được là bản mới nhất
+        List<Booking> current = bookingRepository.lockBySitterAndStatusIn(sitterId, OPEN_STATUSES);
         Booking booking = findPending(sitterId, bookingId);
+        checkNoOverlap(booking, current);
         booking.setStatus(BookingStatus.AWAITING_PAYMENT);
         booking.setAcceptedAt(Instant.now());
         // Chưa có thanh toán nên hạn trả tiền là lúc bắt đầu dịch vụ
@@ -220,7 +234,41 @@ public class BookingService {
                     .filter(detail -> detail.getServiceLocation() == ServiceLocation.SITTER_HOME)
                     .forEach(detail -> detail.setServiceAddress(profile.addressDetail()));
         }
-        return mapper.toResponse(bookingRepository.saveAndFlush(booking), true);
+        Booking saved = bookingRepository.saveAndFlush(booking);
+        events.publish("BOOKING_ACCEPTED", saved, saved.getCustomerId(), account.fullName());
+        return mapper.toResponse(saved, true);
+    }
+
+    // Dắt đi dạo, ghé nhà, tắm chiếm đúng khung giờ nên không nhận hai đơn chồng giờ nhau.
+    // Gửi lưu trú thì bỏ qua: người chăm có thể giữ nhiều bé một lúc, và chưa có mục khai số bé tối đa.
+    private void checkNoOverlap(Booking booking, List<Booking> current) {
+        for (Booking other : current) {
+            if (other.getStatus() == BookingStatus.PENDING_SITTER) {
+                continue;
+            }
+            for (BookingDetail mine : booking.getDetails()) {
+                if (mine.getServiceType() == ServiceType.BOARDING) {
+                    continue;
+                }
+                for (BookingDetail theirs : other.getDetails()) {
+                    if (theirs.getServiceType() != ServiceType.BOARDING && overlaps(mine, theirs)) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Bạn đã nhận lịch khác lúc "
+                                + SLOT.format(theirs.getServiceStartAt().atZone(ZONE))
+                                + ", không nhận thêm đơn trùng giờ được");
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean overlaps(BookingDetail a, BookingDetail b) {
+        return a.getServiceStartAt().isBefore(endOf(b)) && b.getServiceStartAt().isBefore(endOf(a));
+    }
+
+    // Dịch vụ chưa ghi thời lượng thì tính tối thiểu một phút để vẫn so được
+    private static Instant endOf(BookingDetail detail) {
+        Instant end = detail.getServiceEndAt();
+        return end.isAfter(detail.getServiceStartAt()) ? end : detail.getServiceStartAt().plusSeconds(60);
     }
 
     @Transactional
@@ -228,18 +276,58 @@ public class BookingService {
         Booking booking = findPending(sitterId, bookingId);
         booking.setStatus(BookingStatus.REJECTED);
         booking.setRejectedAt(Instant.now());
-        return mapper.toResponse(bookingRepository.saveAndFlush(booking), true);
+        Booking saved = bookingRepository.saveAndFlush(booking);
+        events.publish("BOOKING_REJECTED", saved, saved.getCustomerId(), saved.getSitterName());
+        return mapper.toResponse(saved, true);
     }
 
-    // Khách huỷ lúc đang chờ hoặc đã nhận; người chăm chỉ huỷ được đơn đã nhận
+    /** Thông tin payment-service cần để thu tiền: số tiền do đơn quyết định, không nhận từ client. */
+    public record PaymentInfo(String id, String bookingCode, String customerId, String sitterId,
+                              BookingStatus status, Long totalAmount, Instant paymentExpiresAt, Instant serviceStartAt,
+                              Instant freeCancelUntil) {
+        static PaymentInfo of(Booking b) {
+            return new PaymentInfo(b.getId(), b.getBookingCode(), b.getCustomerId(), b.getSitterId(),
+                    b.getStatus(), b.getTotalAmount(), b.getPaymentExpiresAt(), b.getServiceStartAt(), b.getFreeCancelUntil());
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentInfo paymentInfo(String bookingId) {
+        return PaymentInfo.of(bookingRepository.findById(bookingId).orElseThrow(BookingService::notFound));
+    }
+
+    // Thanh toán xong: đơn chờ trả tiền thành đã xác nhận. Gọi lại với đơn đã xác nhận thì không đổi gì.
     @Transactional
-    public BookingResponse cancel(String userId, String bookingId) {
+    public PaymentInfo markPaid(String bookingId) {
+        Booking booking = bookingRepository.findById(bookingId).orElseThrow(BookingService::notFound);
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            return PaymentInfo.of(booking);
+        }
+        if (booking.getStatus() != BookingStatus.AWAITING_PAYMENT) {
+            throw conflict();
+        }
+        booking.setStatus(BookingStatus.CONFIRMED);
+        booking.setConfirmedAt(Instant.now());
+        // Huỷ miễn phí tới 24 giờ trước giờ bắt đầu; sau mốc này khách chỉ được hoàn một phần
+        booking.setFreeCancelUntil(booking.getServiceStartAt().minus(FREE_CANCEL_BEFORE_START));
+        Booking saved = bookingRepository.saveAndFlush(booking);
+        events.publish("BOOKING_PAID", saved, saved.getSitterId(), saved.getCustomerName());
+        return PaymentInfo.of(saved);
+    }
+
+    /**
+     * Khách huỷ lúc đang chờ, đã nhận hoặc đã thanh toán; người chăm chỉ huỷ được đơn đã nhận hoặc đã thanh toán.
+     * Đơn đã thanh toán thì payment-service chốt tiền hoàn; refundBankInfo là tài khoản khách muốn nhận tiền (có thể trống).
+     */
+    @Transactional
+    public BookingResponse cancel(String userId, String bookingId, String refundBankInfo) {
         Booking booking = bookingRepository.findById(bookingId)
                 .filter(b -> b.getCustomerId().equals(userId) || b.getSitterId().equals(userId))
-                .map(BookingService::expireIfLate)
+                .map(this::expireIfLate)
                 .orElseThrow(BookingService::notFound);
         boolean bySitter = booking.getSitterId().equals(userId);
-        boolean allowed = booking.getStatus() == BookingStatus.AWAITING_PAYMENT
+        boolean paid = booking.getStatus() == BookingStatus.CONFIRMED;
+        boolean allowed = booking.getStatus() == BookingStatus.AWAITING_PAYMENT || paid
                 || (!bySitter && booking.getStatus() == BookingStatus.PENDING_SITTER);
         if (!allowed || !booking.getServiceStartAt().isAfter(Instant.now())) {
             throw conflict();
@@ -247,13 +335,26 @@ public class BookingService {
         booking.setStatus(BookingStatus.CANCELLED);
         booking.setCancelledAt(Instant.now());
         booking.setCancelledBy(bySitter ? CancelBy.SITTER : CancelBy.CUSTOMER);
-        return mapper.toResponse(bookingRepository.saveAndFlush(booking), bySitter);
+        if (paid) {
+            booking.setIsLateCancellation(booking.getFreeCancelUntil() != null && Instant.now().isAfter(booking.getFreeCancelUntil()));
+        }
+        Booking saved = bookingRepository.saveAndFlush(booking);
+        if (paid) {
+            // Lỗi ở đây làm cả giao dịch huỷ đơn bị hoàn tác, không để đơn huỷ mà tiền chưa chốt
+            // Tiền hoàn là của khách nên chỉ khách mới được chỉ định tài khoản nhận; người chăm gửi kèm thì bỏ
+            payments.settleCancellation(saved.getId(), bySitter ? "SITTER" : "CUSTOMER", bySitter ? null : refundBankInfo);
+        }
+        // Báo cho bên còn lại. Người chăm huỷ đơn đã thanh toán thì khách còn phải vào nhập tài khoản nhận tiền hoàn
+        events.publish(paid && bySitter ? "BOOKING_CANCELLED_REFUND" : "BOOKING_CANCELLED", saved,
+                bySitter ? saved.getCustomerId() : saved.getSitterId(),
+                bySitter ? saved.getSitterName() : saved.getCustomerName());
+        return mapper.toResponse(saved, bySitter);
     }
 
     private Booking findPending(String sitterId, String bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
                 .filter(b -> b.getSitterId().equals(sitterId))
-                .map(BookingService::expireIfLate)
+                .map(this::expireIfLate)
                 .orElseThrow(BookingService::notFound);
         if (booking.getStatus() != BookingStatus.PENDING_SITTER) {
             throw conflict();
@@ -262,11 +363,12 @@ public class BookingService {
     }
 
     // Không cần job nền: đơn quá hạn trả lời được đóng lại khi có người xem tới
-    private static Booking expireIfLate(Booking booking) {
+    private Booking expireIfLate(Booking booking) {
         if (booking.getStatus() == BookingStatus.PENDING_SITTER
                 && booking.getSitterResponseDeadline().isBefore(Instant.now())) {
             booking.setStatus(BookingStatus.EXPIRED);
             booking.setExpiredAt(Instant.now());
+            events.publish("BOOKING_EXPIRED", booking, booking.getCustomerId(), booking.getSitterName());
         }
         return booking;
     }

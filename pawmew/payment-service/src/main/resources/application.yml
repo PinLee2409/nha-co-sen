@@ -3,3 +3,26 @@ spring:
     name: payment-service
   profiles:
     active: local
+  # Key riêng của máy này: file pawmew/.env (bị gitignore, không lên GitHub)
+  config:
+    # Chạy từ thư mục pawmew, thư mục module hoặc thư mục gốc repo đều tìm được
+    import: optional:file:./.env[.properties],optional:file:../.env[.properties],optional:file:./pawmew/.env[.properties]
+
+# Xác thực token do identity cấp
+identity:
+  jwks-uri: ${IDENTITY_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+
+# Hỏi đơn và báo đã thanh toán ở booking-service qua đường nội bộ, bằng khoá chung
+booking:
+  url: ${BOOKING_URL:http://localhost:8082}
+internal:
+  api-key: ${pawmew.internal.api-key:}
+
+# VNPay sandbox (https://sandbox.vnpayment.vn/apis/). Chưa có tmn-code thì tạo link thanh toán sẽ báo lỗi 503.
+vnpay:
+  tmn-code: ${pawmew.vnpay.tmn-code:}
+  hash-secret: ${pawmew.vnpay.hash-secret:}
+  pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+  # Trang trên frontend nhận khách quay về từ VNPay
+  return-url: ${VNPAY_RETURN_URL:http://localhost:3000/payments/vnpay-return}
+  link-timeout: 15m

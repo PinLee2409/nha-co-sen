@@ -1,14 +1,17 @@
 package com.example.bookingservice.service;
 
 import com.example.bookingservice.client.IdentityPetClient;
+import com.example.bookingservice.client.PaymentClient;
 import com.example.bookingservice.dto.request.BookingCreationRequest;
 import com.example.bookingservice.dto.request.BookingCreationRequest.BookingDetailRequest;
 import com.example.bookingservice.dto.request.BookingCreationRequest.BookingPetRequest;
 import com.example.bookingservice.enums.BookingStatus;
 import com.example.bookingservice.enums.ServiceType;
 import com.example.bookingservice.enums.VaccinationStatus;
+import com.example.bookingservice.event.BookingEventPublisher;
 import com.example.bookingservice.mapper.BookingMapper;
 import com.example.bookingservice.model.Booking;
+import com.example.bookingservice.model.BookingDetail;
 import com.example.bookingservice.repository.BookingRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -22,13 +25,16 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class BookingServiceTests {
 
     private final BookingRepository repository = mock(BookingRepository.class);
     private final IdentityPetClient identity = mock(IdentityPetClient.class);
-    private final BookingService service = new BookingService(repository, identity, new BookingMapper());
+    private final BookingEventPublisher events = mock(BookingEventPublisher.class);
+    private final PaymentClient payments = mock(PaymentClient.class);
+    private final BookingService service = new BookingService(repository, identity, new BookingMapper(), events, payments);
 
     private final Instant start = Instant.parse("2099-01-10T02:00:00Z");
 
@@ -55,6 +61,7 @@ class BookingServiceTests {
         profiles(null);
 
         var created = service.create("customer", "customer-token", boarding(3, "pet"));
+        verify(events).publish(eq("BOOKING_REQUESTED"), any(), eq("sitter"), eq("Khách"));
 
         assertEquals(300_000L, created.totalAmount());
         assertEquals(BookingStatus.PENDING_SITTER, created.status());
@@ -67,6 +74,7 @@ class BookingServiceTests {
         var accepted = service.accept("sitter", "sitter-token", "id");
 
         assertEquals(BookingStatus.AWAITING_PAYMENT, accepted.status());
+        verify(events).publish(eq("BOOKING_ACCEPTED"), any(), eq("customer"), eq("Người chăm"));
         assertEquals("0900000001", accepted.customerPhone());
         assertEquals("12 Lê Lợi", accepted.details().get(0).serviceAddress());
     }
@@ -93,7 +101,147 @@ class BookingServiceTests {
         assertStatus(HttpStatus.CONFLICT, () -> service.reject("sitter", "id"));
         assertEquals(BookingStatus.EXPIRED, late.getStatus());
         // Người ngoài cuộc không thấy đơn
-        assertStatus(HttpStatus.NOT_FOUND, () -> service.cancel("stranger", "id"));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.cancel("stranger", "id", null));
+    }
+
+    private Booking visit(String id, BookingStatus status, ServiceType type, Instant from, Instant to) {
+        var detail = new BookingDetail();
+        detail.setServiceType(type);
+        detail.setServiceStartAt(from);
+        detail.setServiceEndAt(to);
+        Booking booking = new Booking();
+        booking.setId(id);
+        booking.setCustomerId("customer");
+        booking.setSitterId("sitter");
+        booking.setStatus(status);
+        booking.setSitterResponseDeadline(Instant.now().plus(Duration.ofHours(1)));
+        booking.setServiceStartAt(from);
+        booking.setServiceEndAt(to);
+        booking.getDetails().add(detail);
+        return booking;
+    }
+
+    @Test
+    void sitterCannotAcceptTwoVisitsAtTheSameTime() {
+        profiles(null);
+        Booking accepted = visit("a", BookingStatus.AWAITING_PAYMENT, ServiceType.WALKING, start, start.plus(Duration.ofHours(1)));
+        Booking overlapping = visit("b", BookingStatus.PENDING_SITTER, ServiceType.DROP_IN,
+                start.plus(Duration.ofMinutes(30)), start.plus(Duration.ofMinutes(90)));
+        Booking later = visit("c", BookingStatus.PENDING_SITTER, ServiceType.WALKING,
+                start.plus(Duration.ofHours(1)), start.plus(Duration.ofHours(2)));
+        when(repository.lockBySitterAndStatusIn(eq("sitter"), any())).thenReturn(List.of(accepted, overlapping, later));
+        when(repository.findById("b")).thenReturn(Optional.of(overlapping));
+        when(repository.findById("c")).thenReturn(Optional.of(later));
+
+        assertStatus(HttpStatus.CONFLICT, () -> service.accept("sitter", "sitter-token", "b"));
+        assertEquals(BookingStatus.PENDING_SITTER, overlapping.getStatus());
+        // Đơn nối tiếp ngay sau đó thì nhận được
+        assertEquals(BookingStatus.AWAITING_PAYMENT, service.accept("sitter", "sitter-token", "c").status());
+    }
+
+    @Test
+    void boardingStaysDoNotBlockEachOtherOrVisits() {
+        profiles(null);
+        Booking stay = visit("a", BookingStatus.CONFIRMED, ServiceType.BOARDING, start, start.plus(Duration.ofDays(3)));
+        Booking otherStay = visit("b", BookingStatus.PENDING_SITTER, ServiceType.BOARDING, start, start.plus(Duration.ofDays(2)));
+        when(repository.lockBySitterAndStatusIn(eq("sitter"), any())).thenReturn(List.of(stay, otherStay));
+        when(repository.findById("b")).thenReturn(Optional.of(otherStay));
+
+        assertEquals(BookingStatus.AWAITING_PAYMENT, service.accept("sitter", "sitter-token", "b").status());
+    }
+
+    @Test
+    void paymentConfirmsAnAcceptedBookingOnceAndTellsTheSitter() {
+        Booking booking = visit("a", BookingStatus.AWAITING_PAYMENT, ServiceType.BOARDING, start, start.plus(Duration.ofDays(2)));
+        booking.setCustomerName("Khách");
+        when(repository.findById("a")).thenReturn(Optional.of(booking));
+        when(repository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+
+        var paid = service.markPaid("a");
+
+        assertEquals(BookingStatus.CONFIRMED, paid.status());
+        assertNotNull(booking.getConfirmedAt());
+        assertEquals(start.minus(Duration.ofHours(24)), booking.getFreeCancelUntil());
+        verify(events).publish(eq("BOOKING_PAID"), any(), eq("sitter"), eq("Khách"));
+        // Gọi lại không đổi gì và không báo thêm lần nữa
+        assertEquals(BookingStatus.CONFIRMED, service.markPaid("a").status());
+        verify(events, times(1)).publish(eq("BOOKING_PAID"), any(), any(), any());
+    }
+
+    @Test
+    void closedBookingsCannotBePaid() {
+        for (BookingStatus status : List.of(BookingStatus.PENDING_SITTER, BookingStatus.CANCELLED, BookingStatus.EXPIRED)) {
+            Booking booking = visit("a", status, ServiceType.BOARDING, start, start.plus(Duration.ofDays(2)));
+            when(repository.findById("a")).thenReturn(Optional.of(booking));
+            assertStatus(HttpStatus.CONFLICT, () -> service.markPaid("a"));
+            assertEquals(status, booking.getStatus());
+        }
+    }
+
+    private Booking paidBooking(Instant freeCancelUntil) {
+        Booking booking = visit("a", BookingStatus.CONFIRMED, ServiceType.BOARDING, start, start.plus(Duration.ofDays(2)));
+        booking.setCustomerName("Khách");
+        booking.setSitterName("Sen");
+        booking.setFreeCancelUntil(freeCancelUntil);
+        when(repository.findById("a")).thenReturn(Optional.of(booking));
+        when(repository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        return booking;
+    }
+
+    @Test
+    void customerCancellingAPaidBookingAsksPaymentToSettleAndTellsTheSitter() {
+        Booking booking = paidBooking(start.minus(Duration.ofHours(24)));
+
+        var cancelled = service.cancel("customer", "a", "VCB - 0123 - AN");
+
+        assertEquals(BookingStatus.CANCELLED, cancelled.status());
+        assertEquals(com.example.bookingservice.enums.CancelBy.CUSTOMER, booking.getCancelledBy());
+        assertFalse(booking.getIsLateCancellation());
+        verify(payments).settleCancellation("a", "CUSTOMER", "VCB - 0123 - AN");
+        verify(events).publish(eq("BOOKING_CANCELLED"), any(), eq("sitter"), eq("Khách"));
+    }
+
+    @Test
+    void sitterCancellingAPaidBookingIsRecordedAsLateAfterTheFreeWindow() {
+        Booking booking = paidBooking(Instant.now().minusSeconds(60));
+
+        // Người chăm gửi kèm số tài khoản cũng không được chuyển sang payment
+        service.cancel("sitter", "a", "TAI-KHOAN-CUA-SITTER");
+        // Khách được báo loại riêng để nhắc nhập tài khoản nhận tiền
+        verify(events).publish(eq("BOOKING_CANCELLED_REFUND"), any(), eq("customer"), eq("Sen"));
+
+        assertTrue(booking.getIsLateCancellation());
+        verify(payments).settleCancellation("a", "SITTER", null);
+    }
+
+    @Test
+    void ifPaymentCannotSettleTheErrorReachesTheCaller() {
+        paidBooking(start.minus(Duration.ofHours(24)));
+        doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)).when(payments).settleCancellation(any(), any(), any());
+
+        assertStatus(HttpStatus.SERVICE_UNAVAILABLE, () -> service.cancel("customer", "a", null));
+        verify(events, never()).publish(eq("BOOKING_CANCELLED"), any(), any(), any());
+    }
+
+    @Test
+    void cancellingABookingThatWasNeverPaidDoesNotTouchPayment() {
+        Booking booking = visit("a", BookingStatus.AWAITING_PAYMENT, ServiceType.BOARDING, start, start.plus(Duration.ofDays(2)));
+        booking.setCustomerName("Khách");
+        when(repository.findById("a")).thenReturn(Optional.of(booking));
+        when(repository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+
+        service.cancel("customer", "a", null);
+
+        verifyNoInteractions(payments);
+    }
+
+    @Test
+    void aBookingThatAlreadyStartedCannotBeCancelled() {
+        Booking booking = paidBooking(Instant.now().minusSeconds(3600));
+        booking.setServiceStartAt(Instant.now().minusSeconds(60));
+
+        assertStatus(HttpStatus.CONFLICT, () -> service.cancel("customer", "a", null));
+        verifyNoInteractions(payments);
     }
 
     private static void assertStatus(HttpStatus expected, Runnable action) {

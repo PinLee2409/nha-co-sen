@@ -20,3 +20,7 @@ export const formatDateTime = (value) => new Date(value).toLocaleString("vi-VN",
 
 // "2026-12-31" của hôm nay theo giờ Việt Nam, dùng cho thuộc tính min của ô ngày
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+
+// Tài khoản nhận hoàn tiền: ba ô nhập gộp thành một dòng gửi lên server
+export const formatBank = ({ bank, number, holder }) => [bank, number, holder].map((part) => part.trim()).filter(Boolean).join(" - ");
+export const hasBank = (fields) => Object.values(fields).every((part) => part.trim());

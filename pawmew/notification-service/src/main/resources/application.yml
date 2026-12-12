@@ -3,3 +3,32 @@ spring:
     name: notification-service
   profiles:
     active: local
+  # Key riêng của máy này: file pawmew/.env (bị gitignore, không lên GitHub)
+  config:
+    # Chạy từ thư mục pawmew, thư mục module hoặc thư mục gốc repo đều tìm được
+    import: optional:file:./.env[.properties],optional:file:../.env[.properties],optional:file:./pawmew/.env[.properties]
+  rabbitmq:
+    listener:
+      simple:
+        # Tin xử lý lỗi thì bỏ, không đẩy lại mãi
+        default-requeue-rejected: false
+
+# Xác thực token do identity cấp
+identity:
+  jwks-uri: ${IDENTITY_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+  url: ${IDENTITY_URL:http://localhost:8081}
+
+# Khoá nội bộ để hỏi email người nhận ở identity
+internal:
+  api-key: ${pawmew.internal.api-key:}
+
+brevo:
+  url: https://api.brevo.com/v3/smtp/email
+  api-key: ${pawmew.brevo.api-key:}
+
+mail:
+  sender-email: ${pawmew.mail.sender-email:}
+  sender-name: PawMew
+
+# Link trong email trỏ về đây
+site-url: ${SITE_URL:http://localhost:3000}

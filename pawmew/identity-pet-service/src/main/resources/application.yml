@@ -6,3 +6,11 @@ spring:
     name: identity-pet-service
   profiles:
     active: local
+  # Key riêng của máy này: file pawmew/.env (bị gitignore, không lên GitHub)
+  config:
+    # Chạy từ thư mục pawmew, thư mục module hoặc thư mục gốc repo đều tìm được
+    import: optional:file:./.env[.properties],optional:file:../.env[.properties],optional:file:./pawmew/.env[.properties]
+
+# Khoá để các service khác hỏi email người dùng; để trống thì đóng đường /internal
+internal:
+  api-key: ${pawmew.internal.api-key:}

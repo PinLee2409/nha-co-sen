@@ -7,6 +7,7 @@ import { button } from "@/components/ui/button";
 import { NAV } from "@/lib/mock/home";
 import { useToken } from "@/lib/session";
 import Logo from "./Logo";
+import NotificationBell from "./NotificationBell";
 
 export default function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -30,6 +31,7 @@ export default function SiteHeader() {
             <Icon name="user" />
             {account.label}
           </Link>
+          {token && <NotificationBell token={token} />}
           {token && (
             <Link href="/bookings" aria-label="Lịch của tôi" title="Lịch của tôi" className="hidden size-10 place-items-center rounded-full hover:bg-mint sm:grid">
               <Icon name="calendar" />
@@ -53,7 +55,7 @@ export default function SiteHeader() {
       </div>
       {open && (
         <nav aria-label="Trên điện thoại" className="flex flex-col gap-1 border-t-2 border-cocoa/10 px-5 py-4 lg:hidden">
-          {[...NAV, ...(token ? [{ href: "/bookings", label: "Lịch của tôi" }] : []), account].map((item) => (
+          {[...NAV, ...(token ? [{ href: "/bookings", label: "Lịch của tôi" }, { href: "/notifications", label: "Thông báo" }] : []), account].map((item) => (
             <Link key={item.href} href={item.href} onClick={close} className="rounded-2xl px-4 py-3 font-bold hover:bg-peach">
               {item.label}
             </Link>
